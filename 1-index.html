@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1877f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#242526" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مواقيت">
+<title>مواقيت الصلاة والقبلة</title>
+<style>
+:root{--b:#1877f2;--bg:#f0f2f5;--card:#fff;--t:#050505;--m:#65676b;--l:#e4e6eb;--top:#fff;--soft:#e7f3ff;--danger:#e41e3f;--ok:#31a24c;--shadow:rgba(0,0,0,.12)}
+@media (prefers-color-scheme: dark){:root{--b:#4a9eff;--bg:#18191a;--card:#242526;--t:#e4e6eb;--m:#b0b3b8;--l:#3a3b3c;--top:#242526;--soft:#233a57;--danger:#ff7b8a;--ok:#45bd62;--shadow:rgba(0,0,0,.5)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--t);padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.top{background:var(--top);position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;box-shadow:0 1px 2px var(--shadow)}
+.top h1{margin:0;font-size:24px;font-weight:800;color:var(--b);text-align:right}
+.top .sub{font-size:13px;color:var(--m);margin-top:2px}
+main{padding:10px;max-width:560px;margin:auto}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px var(--shadow)}
+h2{font-size:17px;margin:0 0 10px;font-weight:700}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.hero{text-align:center;background:var(--b);color:#fff}
+.hero .lbl{font-size:14px;opacity:.9}.hero .nm{font-size:30px;font-weight:800;margin:2px 0}
+.hero .tm{font-size:22px;font-weight:700}.hero .cd{margin-top:8px;display:inline-block;background:rgba(255,255,255,.2);border-radius:20px;padding:6px 16px;font-size:16px;font-weight:700}
+.dates{display:flex;justify-content:space-between;font-size:14px;color:var(--m);margin-bottom:6px;gap:8px}
+.dates b{color:var(--t)}
+.prow{display:flex;justify-content:space-between;align-items:center;padding:13px 10px;border-bottom:1px solid var(--l);font-size:17px;border-radius:10px}
+.prow:last-child{border:0}.prow .t{font-weight:700;direction:ltr}
+.prow.next{background:var(--soft);color:var(--b);font-weight:800;border-bottom-color:transparent}
+.prow.past{color:var(--m)}
+.prow small{font-size:12px;font-weight:600;margin-inline-start:6px}
+.note{font-size:12.5px;color:var(--m);line-height:1.7}
+.warn{background:var(--soft);color:var(--t);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;margin-top:6px}
+button{font-family:inherit}
+.btns{display:flex;gap:8px;margin-top:12px}.btns button,.btn{flex:1;padding:13px;border-radius:8px;border:0;font-size:16px;font-weight:600}
+.p{background:var(--b);color:#fff}.s{background:var(--l);color:var(--t)}
+label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px}
+select{width:100%;padding:12px;font-size:16px;border:1px solid var(--l);border-radius:10px;background:var(--bg);color:var(--t);font-family:inherit}
+.seg{display:flex;background:var(--l);border-radius:10px;padding:3px}.seg button{flex:1;border:0;background:none;color:var(--t);padding:10px;border-radius:8px;font-size:15px}.seg button.on{background:var(--b);color:#fff;font-weight:700}
+.step{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--l)}.step:last-child{border:0}
+.step .c{display:flex;align-items:center;gap:8px}.step .c b{min-width:52px;text-align:center;direction:ltr;color:var(--b);font-size:16px}
+.step button{background:var(--l);border:0;border-radius:50%;width:36px;height:36px;font-size:20px;color:var(--t)}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.sw input{width:46px;height:26px;accent-color:var(--b)}
+.monnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.monnav button{background:var(--l);border:0;border-radius:50%;width:36px;height:36px;font-size:18px;color:var(--t)}
+.tbl{overflow-x:auto;padding:6px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;text-align:center}
+th{color:var(--m);font-weight:600;padding:8px 2px;position:sticky;top:0;background:var(--card)}
+td{padding:9px 2px;border-top:1px solid var(--l);direction:ltr;white-space:nowrap}
+td:first-child{direction:rtl;text-align:right;padding-inline-start:4px;white-space:nowrap;line-height:1.3}
+td small{display:block;color:var(--m);font-size:10.5px}
+tr.today td{background:var(--soft);color:var(--b);font-weight:800}
+tr.fri td:first-child{color:var(--ok)}
+.dialwrap{display:flex;justify-content:center}
+#dial{width:min(80vw,310px);height:min(80vw,310px)}
+.dial-ring{fill:var(--card);stroke:var(--l);stroke-width:2}
+.dial-t{fill:var(--m);font-size:11px;font-family:inherit}
+.dial-n{fill:var(--danger);font-weight:800}
+.tick{stroke:var(--m);stroke-width:1.2}.tick.big{stroke:var(--t);stroke-width:2}
+.ptr{fill:var(--b)}
+.aligned .ptr{fill:var(--ok)}
+.big{font-size:42px;font-weight:800;text-align:center;color:var(--b)}
+.aligned .big{color:var(--ok)}
+.center{text-align:center}
+.tabs{position:fixed;bottom:0;inset-inline:0;background:var(--top);border-top:1px solid var(--l);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+.tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--m);font-size:11px;flex:1;padding:4px 0}
+.tab svg{width:26px;height:26px;fill:currentColor}.tab.on{color:var(--b)}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 8px);inset-inline:10px;z-index:20;background:var(--b);color:#fff;border-radius:12px;padding:14px;font-size:17px;font-weight:700;display:none;justify-content:space-between;align-items:center;box-shadow:0 4px 14px var(--shadow)}
+#toast button{background:rgba(255,255,255,.25);border:0;color:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="toast"><span id="toastmsg"></span><button id="toastx">تم</button></div>
+<div class="top"><h1>مواقيت الصلاة</h1><div class="sub" id="place">&nbsp;</div></div>
+<main>
+<section class="view on" id="v_home">
+ <div class="card" id="onboard" style="display:none">
+  <h2>حدد موقعك</h2>
+  <div class="note">نحتاج موقعك لحساب المواقيت. نطلب الموقع مرة واحدة فقط ونحفظه على جهازك، ولا نتتبعك ولا نرسل شيئاً لأي خادم.</div>
+  <div class="btns"><button class="btn p" id="ob_gps">استخدم موقعي</button></div>
+  <label>أو اختر مدينتك</label><select id="ob_city"></select>
+  <div class="note" id="ob_err" style="color:var(--danger)"></div>
+ </div>
+ <div id="homebody">
+  <div class="card hero"><div class="lbl" id="h_lbl">الصلاة القادمة</div><div class="nm" id="h_nm">-</div><div class="tm num" id="h_tm"></div><div><span class="cd" id="h_cd"></span></div></div>
+  <div class="card">
+   <div class="dates"><div id="d_greg"></div><div id="d_hij"></div></div>
+   <div id="plist"></div>
+  </div>
+  <div class="card"><div class="note" id="homenote"><b>تنبيه:</b> هذا تطبيق ويب، ولا يستطيع تشغيل الأذان في موعده بشكل مضمون والهاتف في وضع السكون أو التطبيق مغلق. التنبيه داخل التطبيق يعمل فقط ما دام التطبيق مفتوحاً والشاشة تعمل. لا تعتمد عليه كمنبه للصلاة.</div></div>
+ </div>
+</section>
+
+<section class="view" id="v_qibla">
+ <div class="card" id="qcard">
+  <div class="dialwrap"><svg id="dial" viewBox="0 0 300 300" aria-label="بوصلة القبلة">
+   <g id="ring"></g>
+   <path class="ptr" d="M150 6 L162 30 L138 30Z"/>
+   <circle cx="150" cy="150" r="5" fill="var(--b)"/>
+  </svg></div>
+  <div class="big"><span class="num" id="q_deg">-</span></div>
+  <div class="center note">زاوية القبلة من الشمال (باتجاه عقارب الساعة)</div>
+  <div class="center" id="q_msg" style="margin-top:8px;font-weight:700"></div>
+  <div class="btns"><button class="btn p" id="q_start">تفعيل البوصلة</button></div>
+  <div class="center note" id="q_dist" style="margin-top:10px"></div>
+  <div class="warn">ضع الهاتف أفقياً بعيداً عن المعادن والمغناطيس، وحرّكه على شكل رقم 8 لمعايرة البوصلة. إذا لم يكن في هاتفك بوصلة، أدر نفسك حتى يكون الشمال على زاوية القبلة المكتوبة بالأرقام فوق.</div>
+ </div>
+</section>
+
+<section class="view" id="v_month">
+ <div class="monnav"><button id="m_next">‹</button><b id="m_lbl"></b><button id="m_prev">›</button></div>
+ <div class="card tbl"><table><thead><tr><th>اليوم</th><th>الفجر</th><th>الشروق</th><th>الظهر</th><th>العصر</th><th>المغرب</th><th>العشاء</th></tr></thead><tbody id="m_body"></tbody></table></div>
+ <div class="note center" id="m_info"></div>
+</section>
+
+<section class="view" id="v_set">
+ <div class="card"><h2>الموقع</h2>
+  <div id="s_loc" class="note" style="font-size:14px;color:var(--t)"></div>
+  <div class="btns"><button class="btn p" id="s_gps">تحديث من موقعي (مرة واحدة)</button></div>
+  <label>أو اختر مدينة</label><select id="s_city"></select>
+  <div class="note" id="s_err" style="color:var(--danger)"></div>
+ </div>
+ <div class="card"><h2>طريقة الحساب</h2>
+  <select id="s_method"></select>
+  <label>المذهب في حساب العصر</label>
+  <div class="seg" id="s_madhab"><button data-v="Shafi">الجمهور (قياسي)</button><button data-v="Hanafi">الحنفي</button></div>
+ </div>
+ <div class="card"><h2>تعديل يدوي بالدقائق</h2><div id="s_adj"></div>
+  <div class="note" style="margin-top:6px">يُضاف إلى الوقت المحسوب. استخدمه لو عندك تقويم محلي مختلف قليلاً.</div></div>
+ <div class="card"><h2>صوت الأذان (تكبيرتان)</h2>
+  <div class="sw"><label for="s_snd" style="margin:0;color:var(--t);font-size:15px">تشغيل الصوت عند الموعد</label><input type="checkbox" id="s_snd"></div>
+  <div id="s_sndp"></div>
+  <div class="btns"><button class="btn s" id="s_test">تجربة الصوت</button></div><div class="btns"><button class="btn s" id="s_batt" style="display:none">السماح بالعمل في الخلفية (البطارية)</button></div>
+  <div class="warn"><span id="s_sndw">الصوت يعمل بشكل موثوق فقط والتطبيق مفتوح في الواجهة والشاشة تعمل. تطبيق الويب لا يستطيع إيقاظ هاتف نائم ولا تشغيل الصوت والتطبيق مغلق. لا تعتمد عليه بدلاً من منبه الهاتف.</span> <span id="s_sndnote"></span><br><small style="color:var(--m)">تسجيل التكبير بصوت الشيخ ياسر الدوسري (مصدر: إسلام ويب)، للاستخدام الشخصي فقط.</small></div>
+ </div>
+ <div class="card"><h2>عام</h2>
+  <div class="step"><span>تعديل التاريخ الهجري</span><span class="c"><button data-hj="-1">−</button><b id="s_hj">0</b><button data-hj="1">+</button></span></div>
+  <div class="sw"><label for="s_24" style="margin:0;color:var(--t);font-size:15px">عرض 24 ساعة</label><input type="checkbox" id="s_24"></div>
+  <div class="sw"><label for="s_rem" style="margin:0;color:var(--t);font-size:15px">تنبيه داخل التطبيق عند الموعد</label><input type="checkbox" id="s_rem"></div>
+  <div class="warn">التنبيه يظهر فقط والتطبيق مفتوح والشاشة تعمل. لا يوجد أذان في الخلفية ولا والهاتف نائم، لأن متصفح الهاتف لا يسمح بذلك بشكل موثوق.</div>
+ </div>
+ <div class="card"><h2>عن التطبيق</h2><div class="note">الحساب الفلكي بمكتبة <span class="num">adhan-js 4.4.6</span> (رخصة MIT). يعمل بدون إنترنت بعد أول تحميل، ولا يوجد خادم ولا حساب. إعداداتك محفوظة على جهازك فقط. التاريخ الهجري بتقويم أم القرى وقد يختلف يوماً عن دار الإفتاء، عدّله بالزرّين أعلاه.<br>الإصدار <span class="num" id="ver"></span></div></div>
+</section>
+</main>
+<nav class="tabs">
+ <button class="tab on" data-v="home"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7z"/></svg>المواقيت</button>
+ <button class="tab" data-v="qibla"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm4.2 5.8l-2.1 6.3-6.3 2.1 2.1-6.3zM12 11a1 1 0 100 2 1 1 0 000-2z"/></svg>القبلة</button>
+ <button class="tab" data-v="month"><svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm0 16H5V9h14zM7 11h4v4H7z"/></svg>الشهر</button>
+ <button class="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 000-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 00-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 00-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 000 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 001.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 001.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 110-7 3.5 3.5 0 010 7z"/></svg>الإعدادات</button>
+</nav>
+<script src="adhan.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

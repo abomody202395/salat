@@ -1,0 +1,300 @@
+(function(){
+'use strict';
+var VER='1.0.0';
+var KAABA={lat:21.4225,lon:39.8262};
+var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
+var METHODS=[['Egyptian','الهيئة المصرية للمساحة (افتراضي)'],['MuslimWorldLeague','رابطة العالم الإسلامي'],['UmmAlQura','أم القرى (مكة)'],['Karachi','جامعة العلوم الإسلامية بكراتشي'],['NorthAmerica','أمريكا الشمالية (ISNA)'],['Dubai','دبي'],['Kuwait','الكويت'],['Qatar','قطر'],['Singapore','سنغافورة'],['Turkey','تركيا (ديانت)'],['Tehran','طهران'],['MoonsightingCommittee','لجنة رؤية الهلال']];
+var CITIES=[
+['القاهرة',30.0444,31.2357,'Africa/Cairo'],['الجيزة',30.0131,31.2089,'Africa/Cairo'],['شبين القناطر',30.1906,31.3094,'Africa/Cairo'],['بنها',30.4660,31.1848,'Africa/Cairo'],['الإسكندرية',31.2001,29.9187,'Africa/Cairo'],['بورسعيد',31.2653,32.3019,'Africa/Cairo'],['السويس',29.9668,32.5498,'Africa/Cairo'],['الإسماعيلية',30.5965,32.2715,'Africa/Cairo'],['طنطا',30.7865,31.0004,'Africa/Cairo'],['المنصورة',31.0409,31.3785,'Africa/Cairo'],['الزقازيق',30.5877,31.5020,'Africa/Cairo'],['دمياط',31.4165,31.8133,'Africa/Cairo'],['شبين الكوم',30.5972,30.9876,'Africa/Cairo'],['كفر الشيخ',31.1107,30.9388,'Africa/Cairo'],['دمنهور',31.0341,30.4682,'Africa/Cairo'],['الفيوم',29.3084,30.8428,'Africa/Cairo'],['بني سويف',29.0661,31.0994,'Africa/Cairo'],['المنيا',28.1099,30.7503,'Africa/Cairo'],['أسيوط',27.1783,31.1859,'Africa/Cairo'],['سوهاج',26.5591,31.6948,'Africa/Cairo'],['قنا',26.1551,32.7160,'Africa/Cairo'],['الأقصر',25.6872,32.6396,'Africa/Cairo'],['أسوان',24.0889,32.8998,'Africa/Cairo'],['الغردقة',27.2579,33.8116,'Africa/Cairo'],['شرم الشيخ',27.9158,34.3300,'Africa/Cairo'],['العريش',31.1316,33.7984,'Africa/Cairo'],['مرسى مطروح',31.3543,27.2373,'Africa/Cairo'],['الخارجة',25.4390,30.5586,'Africa/Cairo'],
+['مكة المكرمة',21.4225,39.8262,'Asia/Riyadh'],['المدينة المنورة',24.4672,39.6111,'Asia/Riyadh'],['الرياض',24.7136,46.6753,'Asia/Riyadh'],['جدة',21.4858,39.1925,'Asia/Riyadh'],['دبي',25.2048,55.2708,'Asia/Dubai'],['الكويت',29.3759,47.9774,'Asia/Kuwait'],['الدوحة',25.2854,51.5310,'Asia/Qatar'],['عمّان',31.9454,35.9284,'Asia/Amman'],['القدس',31.7683,35.2137,'Asia/Jerusalem'],['بيروت',33.8938,35.5018,'Asia/Beirut'],['بغداد',33.3152,44.3661,'Asia/Baghdad'],['الخرطوم',15.5007,32.5599,'Africa/Khartoum'],['طرابلس',32.8872,13.1913,'Africa/Tripoli'],['تونس',36.8065,10.1815,'Africa/Tunis'],['الجزائر',36.7538,3.0588,'Africa/Algiers'],['الدار البيضاء',33.5731,-7.5898,'Africa/Casablanca']];
+var $=function(id){return document.getElementById(id)};
+var NATIVE=!!window.NativeBridge;
+var KEY='prayer-app-v1';
+var S={loc:null,method:'Egyptian',madhab:'Shafi',adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:0,isha:0},h24:false,hj:0,rem:false,snd:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},sndOn:false,lastKey:''};
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k]}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncNative==='function')syncNative()}
+// ask the browser to keep stored settings (survives restarts); harmless if refused
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
+function pad(n){return n<10?'0'+n:''+n}
+function tzDate(d,tz){var p=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d),r={};p.forEach(function(x){r[x.type]=+x.value});return {y:r.year,m:r.month,d:r.day}}
+function fmtTime(d,tz){
+  var p=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit',hourCycle:'h23'}).formatToParts(d),h,mi;
+  p.forEach(function(x){if(x.type==='hour')h=+x.value%24;if(x.type==='minute')mi=x.value});
+  if(S.h24)return pad(h)+':'+mi;
+  var s=h<12?'ص':'م';var h12=h%12||12;return h12+':'+mi+' '+s;
+}
+function calc(y,m,d){
+  var c=new adhan.Coordinates(S.loc.lat,S.loc.lon);
+  var p=adhan.CalculationMethod[S.method]();
+  p.madhab=S.madhab==='Hanafi'?adhan.Madhab.Hanafi:adhan.Madhab.Shafi;
+  PR.forEach(function(k){p.adjustments[k]=+S.adj[k]||0});
+  var t=new adhan.PrayerTimes(c,new Date(y,m-1,d,12,0,0),p);
+  var o={};PR.forEach(function(k){o[k]=t[k]});return o;
+}
+function hijri(y,m,d,off){
+  var dt=new Date(Date.UTC(y,m-1,d+(off||0),12));
+  try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(dt).replace(/\u200f/g,'')}catch(e){return ''}
+}
+function greg(y,m,d){return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m-1,d,12)))}
+function wd(y,m,d){return new Date(Date.UTC(y,m-1,d,12)).getUTCDay()}
+
+// ---------- tabs
+var view='home';
+function show(v){
+  view=v;
+  document.querySelectorAll('.view').forEach(function(e){e.classList.toggle('on',e.id==='v_'+v)});
+  document.querySelectorAll('.tab').forEach(function(e){e.classList.toggle('on',e.dataset.v===v)});
+  window.scrollTo(0,0);
+  if(v==='month')renderMonth();
+  if(v==='qibla'){renderQibla();autoStartCompass()}else stopCompass();
+}
+document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+
+// ---------- location (GPS asked once, then cached forever)
+function setLoc(lat,lon,tz,name){S.loc={lat:lat,lon:lon,tz:tz,name:name};save();afterLoc()}
+function useGps(errEl,btn){
+  errEl.textContent='';
+  if(!navigator.geolocation){errEl.textContent='الموقع غير متاح في هذا المتصفح. اختر مدينتك من القائمة.';return}
+  btn.disabled=true;btn.textContent='جارٍ تحديد الموقع…';
+  if(NATIVE&&window.NativeBridge.requestLocation){
+    window.__onNativeLoc=function(lat,lon,err){
+      btn.disabled=false;btn.textContent='استخدم موقعي';
+      if(err){errEl.textContent=err==='denied'?'تم رفض إذن الموقع. اختر مدينتك من القائمة، أو فعّل الإذن من إعدادات الهاتف.':'تعذر تحديد الموقع. اختر مدينتك من القائمة.';return}
+      var tz='Africa/Cairo';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
+      setLoc(+(+lat).toFixed(4),+(+lon).toFixed(4),tz,'موقعي الحالي');
+    };
+    window.NativeBridge.requestLocation();return;
+  }
+  navigator.geolocation.getCurrentPosition(function(p){
+    btn.disabled=false;btn.textContent='استخدم موقعي';
+    var tz='Africa/Cairo';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
+    setLoc(+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4),tz,'موقعي الحالي');
+  },function(e){
+    btn.disabled=false;btn.textContent='استخدم موقعي';
+    errEl.textContent=(e&&e.code===1)?'تم رفض إذن الموقع. اختر مدينتك من القائمة، أو فعّل الإذن من إعدادات المتصفح.':'تعذر تحديد الموقع. اختر مدينتك من القائمة.';
+  },{enableHighAccuracy:false,timeout:20000,maximumAge:86400000});
+}
+function fillCities(sel){
+  sel.innerHTML='<option value="">اختر مدينة…</option>'+CITIES.map(function(c,i){return '<option value="'+i+'">'+c[0]+'</option>'}).join('');
+  sel.onchange=function(){if(sel.value==='')return;var c=CITIES[+sel.value];setLoc(c[1],c[2],c[3],c[0]);sel.value=''};
+}
+fillCities($('ob_city'));fillCities($('s_city'));
+$('ob_gps').onclick=function(){useGps($('ob_err'),$('ob_gps'))};
+$('s_gps').onclick=function(){useGps($('s_err'),$('s_gps'))};
+function afterLoc(){lastDay='';renderAll();startTick()}
+
+// ---------- settings UI
+$('s_method').innerHTML=METHODS.map(function(m){return '<option value="'+m[0]+'">'+m[1]+'</option>'}).join('');
+$('s_method').value=S.method;
+$('s_method').onchange=function(){S.method=this.value;save();renderAll()};
+function segSync(){document.querySelectorAll('#s_madhab button').forEach(function(b){b.classList.toggle('on',b.dataset.v===S.madhab)})}
+document.querySelectorAll('#s_madhab button').forEach(function(b){b.onclick=function(){S.madhab=b.dataset.v;save();segSync();renderAll()}});
+function adjUI(){
+  $('s_adj').innerHTML=PR.map(function(k){var v=+S.adj[k]||0;return '<div class="step"><span>'+NAMES[k]+'</span><span class="c"><button data-k="'+k+'" data-d="-1">−</button><b>'+(v>0?'+':'')+v+' د</b><button data-k="'+k+'" data-d="1">+</button></span></div>'}).join('');
+  $('s_adj').querySelectorAll('button').forEach(function(b){b.onclick=function(){var k=b.dataset.k;S.adj[k]=Math.max(-30,Math.min(30,(+S.adj[k]||0)+ +b.dataset.d));save();adjUI();renderAll()}});
+}
+function hjUI(){$('s_hj').textContent=(S.hj>0?'+':'')+S.hj}
+document.querySelectorAll('[data-hj]').forEach(function(b){b.onclick=function(){S.hj=Math.max(-2,Math.min(2,S.hj+ +b.dataset.hj));save();hjUI();renderAll()}});
+$('s_24').checked=!!S.h24;$('s_24').onchange=function(){S.h24=this.checked;save();renderAll()};
+$('s_rem').checked=!!S.rem;$('s_rem').onchange=function(){S.rem=this.checked;save()};
+$('ver').textContent=VER;
+segSync();adjUI();hjUI();
+
+// ---------- render
+var lastDay='',today=null,times=null;
+function ensureDay(){
+  var n=new Date(),td=tzDate(n,S.loc.tz),key=td.y+'-'+td.m+'-'+td.d;
+  if(key!==lastDay||!times){lastDay=key;today=td;times=calc(td.y,td.m,td.d)}
+}
+function nextPrayer(now){
+  for(var i=0;i<PR.length;i++){if(times[PR[i]]>now)return {k:PR[i],t:times[PR[i]],tomorrow:false}}
+  var d=new Date(Date.UTC(today.y,today.m-1,today.d+1,12)),t=calc(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+  return {k:'fajr',t:t.fajr,tomorrow:true};
+}
+function cd(ms){
+  var mins=Math.ceil(ms/60000);if(mins<=1)return 'باقي أقل من دقيقة';
+  var h=Math.floor(mins/60),m=mins%60;
+  return 'باقي '+(h?h+' س ':'')+m+' د';
+}
+function renderAll(){
+  $('onboard').style.display=S.loc?'none':'block';
+  $('homebody').style.display=S.loc?'block':'none';
+  $('place').textContent=S.loc?(S.loc.name+' · '+S.loc.lat.toFixed(2)+'، '+S.loc.lon.toFixed(2)):'اختر موقعك للبدء';
+  $('s_loc').textContent=S.loc?('الموقع المحفوظ: '+S.loc.name+' ('+S.loc.lat+', '+S.loc.lon+') · المنطقة الزمنية '+S.loc.tz+'. لا نعيد طلب الموقع. التواريخ والمواقيت تتحدث تلقائياً كل يوم.'):'لم يتم تحديد موقع بعد.';
+  $('s_method').value=S.method;
+  if(!S.loc){return}
+  lastDay='';ensureDay();renderHome();if(view==='month')renderMonth();if(view==='qibla')renderQibla();
+}
+function renderHome(){
+  var now=new Date(),nx=nextPrayer(now),tz=S.loc.tz;
+  $('h_nm').textContent=NAMES[nx.k];
+  $('h_tm').textContent=fmtTime(nx.t,tz);
+  $('h_lbl').textContent=nx.tomorrow?'الصلاة القادمة (غداً)':'الصلاة القادمة';
+  $('h_cd').textContent=cd(nx.t-now);
+  $('d_greg').innerHTML='<b>'+greg(today.y,today.m,today.d)+'</b>';
+  $('d_hij').innerHTML='<b>'+hijri(today.y,today.m,today.d,S.hj)+'</b>';
+  $('plist').innerHTML=PR.map(function(k){
+    var cls='prow'+((!nx.tomorrow&&nx.k===k)?' next':(times[k]<=now?' past':''));
+    return '<div class="'+cls+'"><span>'+NAMES[k]+'</span><span class="t">'+fmtTime(times[k],tz)+'</span></div>';
+  }).join('');
+}
+function renderMonth(){
+  if(!S.loc)return;
+  if(!monthSel)monthSel={y:today.y,m:today.m};
+  var y=monthSel.y,m=monthSel.m,n=new Date(y,m,0).getDate(),tz=S.loc.tz,rows='';
+  $('m_lbl').textContent=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m-1,15)));
+  for(var d=1;d<=n;d++){
+    var t=calc(y,m,d),isT=(y===today.y&&m===today.m&&d===today.d);
+    var hj=hijri(y,m,d,S.hj).split(' ')[0];
+    var w=new Intl.DateTimeFormat('ar-EG',{timeZone:'UTC',weekday:'short'}).format(new Date(Date.UTC(y,m-1,d,12)));
+    rows+='<tr class="'+(isT?'today':'')+(wd(y,m,d)===5?' fri':'')+'"><td>'+d+' '+w+'<small>'+hj+' هـ</small></td>'+PR.map(function(k){return '<td>'+fmtTime(t[k],tz).replace(' ص','<small>ص</small>').replace(' م','<small>م</small>')+'</td>'}).join('')+'</tr>';
+  }
+  $('m_body').innerHTML=rows;
+  var ml=METHODS.filter(function(x){return x[0]===S.method})[0][1];
+  $('m_info').textContent=ml+' · '+(S.madhab==='Hanafi'?'العصر حنفي':'العصر قياسي')+' · '+S.loc.name;
+}
+var monthSel=null;
+function mon(dm){if(!monthSel)monthSel={y:today.y,m:today.m};var d=new Date(monthSel.y,monthSel.m-1+dm,1);monthSel={y:d.getFullYear(),m:d.getMonth()+1};renderMonth()}
+$('m_prev').onclick=function(){mon(-1)};$('m_next').onclick=function(){mon(1)};
+// ---------- qibla
+var bearing=null;
+function qiblaBearing(){return adhan.Qibla(new adhan.Coordinates(S.loc.lat,S.loc.lon))}
+function dist(){var R=6371,r=Math.PI/180,a=S.loc.lat*r,b=KAABA.lat*r,dl=(KAABA.lon-S.loc.lon)*r,dp=b-a;var h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)*Math.sin(dl/2);return 2*R*Math.asin(Math.sqrt(h))}
+function buildDial(){
+  var s='<circle class="dial-ring" cx="150" cy="150" r="140"/>';
+  for(var a=0;a<360;a+=5){var big=a%90===0,mid=a%15===0,l=big?16:(mid?11:6),r1=140,r2=140-l,rad=a*Math.PI/180;
+    s+='<line class="tick'+(big?' big':'')+'" x1="'+(150+r1*Math.sin(rad)).toFixed(1)+'" y1="'+(150-r1*Math.cos(rad)).toFixed(1)+'" x2="'+(150+r2*Math.sin(rad)).toFixed(1)+'" y2="'+(150-r2*Math.cos(rad)).toFixed(1)+'"/>'}
+  var lb=[['شمال',0,1],['شرق',90],['جنوب',180],['غرب',270]];
+  lb.forEach(function(x){var rad=x[1]*Math.PI/180,r=106;s+='<text class="dial-t'+(x[2]?' dial-n':'')+'" x="'+(150+r*Math.sin(rad)).toFixed(1)+'" y="'+(150-r*Math.cos(rad)+4).toFixed(1)+'" text-anchor="middle">'+x[0]+'</text>'});
+  s+='<g id="kaaba"><line x1="150" y1="150" x2="150" y2="62" stroke="var(--b)" stroke-width="3" stroke-linecap="round"/><rect x="138" y="36" width="24" height="24" rx="3" fill="var(--t)"/><rect x="138" y="42" width="24" height="5" fill="#d4a017"/><circle cx="156" cy="53" r="1.6" fill="#d4a017"/></g>';
+  $('ring').innerHTML=s;
+}
+buildDial();
+var heading=null,rot=0;
+function norm(a){a%=360;return a<0?a+360:a}
+function setRot(h){
+  // ring turns opposite to the phone heading; kaaba sits at its bearing on the ring
+  var r=h==null?0:-h;
+  $('ring').setAttribute('transform','rotate('+r.toFixed(1)+' 150 150)');
+  var kb=$('kaaba');if(kb&&bearing!=null)kb.setAttribute('transform','rotate('+bearing.toFixed(1)+' 150 150)');
+  var msg='';var al=false;
+  if(h!=null&&bearing!=null){var d=((bearing-h+540)%360)-180;al=Math.abs(d)<3;
+    msg=al?'أنت في اتجاه القبلة':('أدر الهاتف '+(d>0?'يميناً ':'يساراً ')+Math.round(Math.abs(d))+'°')}
+  else if(bearing!=null){msg='البوصلة غير مفعلة. اتجه بالزاوية المكتوبة من الشمال.'}
+  $('qcard').classList.toggle('aligned',al);$('q_msg').textContent=msg;
+}
+function renderQibla(){
+  if(!S.loc){$('q_deg').textContent='اختر موقعك أولاً';return}
+  bearing=qiblaBearing();
+  $('q_deg').textContent=bearing.toFixed(1)+'°';
+  $('q_dist').textContent='المسافة إلى الكعبة: '+Math.round(dist()).toLocaleString('en-US')+' كم';
+  setRot(heading);
+}
+var compassOn=false,lastUp=0,gotEvt=false,evtName='',evTimer=null;
+function onOri(e){
+  var h=null;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.alpha!=null){
+    if(evtName==='deviceorientation'&&e.absolute!==true&&!/iPhone|iPad/.test(navigator.userAgent))return;
+    var r=Math.PI/180,a=e.alpha*r,b=(e.beta||0)*r,g=(e.gamma||0)*r;
+    var cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+    var rA=-cA*sG-sA*sB*cG,rB=-sA*sG+cA*sB*cG;
+    h=Math.atan2(rA,rB)/r;
+  }
+  if(h==null)return;
+  var ang=(screen.orientation&&screen.orientation.angle)||0;h=norm(h+ang);
+  gotEvt=true;var now=Date.now();if(now-lastUp<80)return;lastUp=now;
+  if(heading==null)heading=h;else{var dd=((h-heading+540)%360)-180;heading=norm(heading+dd*0.35)}
+  setRot(heading);
+}
+function startCompass(){
+  if(compassOn)return;compassOn=true;gotEvt=false;
+  evtName='ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation';
+  window.addEventListener(evtName,onOri,true);
+  $('q_start').textContent='إيقاف البوصلة';
+  clearTimeout(evTimer);evTimer=setTimeout(function(){if(!gotEvt&&compassOn){$('q_msg').textContent='لم يصل أي قراءة من حساس الاتجاه. استخدم الزاوية المكتوبة بالأرقام.'}},2500);
+}
+function stopCompass(){
+  if(!compassOn)return;compassOn=false;
+  window.removeEventListener('deviceorientationabsolute',onOri,true);window.removeEventListener('deviceorientation',onOri,true);
+  clearTimeout(evTimer);heading=null;$('q_start').textContent='تفعيل البوصلة';
+  if(view==='qibla')setRot(null);
+}
+function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function needsPerm(){return isIOS()&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'}
+function autoStartCompass(){if(!needsPerm()&&window.DeviceOrientationEvent&&!document.hidden)startCompass()}
+$('q_start').onclick=function(){
+  if(compassOn){stopCompass();return}
+  if(needsPerm()){
+    DeviceOrientationEvent.requestPermission().then(function(r){if(r==='granted')startCompass();else $('q_msg').textContent='تم رفض إذن البوصلة. فعّله من إعدادات سفاري ثم أعد المحاولة، أو استخدم الزاوية بالأرقام.'}).catch(function(){$('q_msg').textContent='تعذر طلب إذن البوصلة. استخدم الزاوية بالأرقام.'});
+  }else if(window.DeviceOrientationEvent){startCompass()}
+  else $('q_msg').textContent='جهازك لا يدعم حساس الاتجاه. استخدم الزاوية بالأرقام.';
+};
+
+// ---------- single minute tick (only while screen is on)
+var tickT=null;
+function tick(){
+  tickT=null;if(document.hidden||!S.loc)return;
+  ensureDay();renderHome();checkReminder();
+  tickT=setTimeout(tick,60000-(Date.now()%60000)+100);
+}
+function startTick(){if(tickT)clearTimeout(tickT);tickT=null;if(!document.hidden&&S.loc)tick()}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){if(tickT)clearTimeout(tickT);tickT=null;stopCompass()}
+  else{startTick();if(view==='qibla')autoStartCompass()}
+});
+window.addEventListener('pageshow',function(){startTick()});
+
+// ---------- in-app reminder
+function checkReminder(){
+  if((!S.rem&&!S.sndOn)||!times)return;
+  var now=Date.now();
+  ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
+    var t=times[k].getTime(),key=today.y+'-'+today.m+'-'+today.d+k;
+    if(now>=t&&now-t<120000&&S.lastKey.indexOf(key)<0){
+      S.lastKey=(S.lastKey+'|'+key).split('|').slice(-8).join('|');save();
+      if(S.rem){$('toastmsg').textContent='حان الآن موعد صلاة '+NAMES[k];$('toast').style.display='flex';
+      try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
+      if(S.sndOn&&S.snd[k]&&!NATIVE)playSound();
+    }
+  });
+}
+
+var AUD=null;
+function aud(){if(!AUD){AUD=new Audio('takbir.mp3');AUD.preload='auto'}return AUD}
+function playSound(){try{var a=aud();a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){$('s_sndnote').textContent='المتصفح منع تشغيل الصوت. افتح التطبيق واضغط تجربة الصوت مرة.'})}catch(e){}}
+var SP=['fajr','dhuhr','asr','maghrib','isha'];
+function sndUI(){$('s_sndp').innerHTML=SP.map(function(k){return '<div class="sw"><label for="sp_'+k+'" style="margin:0;color:var(--t);font-size:15px">'+NAMES[k]+'</label><input type="checkbox" id="sp_'+k+'" data-k="'+k+'"'+(S.snd[k]?' checked':'')+'></div>'}).join('');
+ $('s_sndp').querySelectorAll('input').forEach(function(i){i.onchange=function(){S.snd[i.dataset.k]=i.checked;save()}})}
+$('s_snd').checked=!!S.sndOn;
+$('s_snd').onchange=function(){S.sndOn=this.checked;save();if(this.checked){var a=aud();a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.muted=false;a.currentTime=0}).catch(function(){a.muted=false})}};
+$('s_test').onclick=playSound;sndUI();
+$('toastx').onclick=function(){$('toast').style.display='none'};
+
+// ---------- native Android alarms (APK only): hand the next 60 days of times to the app, which sets phone alarms
+var syncT=null;
+function syncNative(){
+  if(!NATIVE||!S.loc)return;
+  clearTimeout(syncT);syncT=setTimeout(function(){
+    try{
+      var n=new Date(),td=tzDate(n,S.loc.tz),out=[],i,k;
+      for(i=0;i<60;i++){
+        var d=new Date(Date.UTC(td.y,td.m-1,td.d+i,12)),t=calc(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+        for(var j=0;j<SP.length;j++){k=SP[j];if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k]])}
+      }
+      window.NativeBridge.schedule(JSON.stringify(out));
+    }catch(e){}
+  },400);
+}
+// ---------- boot
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+if(NATIVE){
+  var w=document.getElementById('s_sndw');if(w)w.innerHTML='في تطبيق الأندرويد يُضبط الأذان كمنبّه على الهاتف لمدة 60 يوماً قادمة، ويعمل والتطبيق مغلق. يتجدد الجدول كلما فتحت التطبيق، فافتحه مرة كل شهر على الأقل. بعض الهواتف (شاومي وسامسونج وغيرها) توقف المنبهات لتوفير البطارية، فاسمح للتطبيق من إعدادات البطارية.';
+  var hn=document.getElementById('homenote');if(hn)hn.innerHTML='<b>تنبيه:</b> الأذان يعمل كمنبّه على الهاتف حتى والتطبيق مغلق، بشرط تفعيل «تشغيل الصوت عند الموعد» من الإعدادات وإعطاء الصلاحيات. بعض الهواتف توقف المنبهات لتوفير البطارية. لا تعتمد عليه وحده في أمر مهم.';
+  var bb=document.getElementById('s_batt');if(bb){bb.style.display='block';bb.onclick=function(){window.NativeBridge.openBatterySettings&&window.NativeBridge.openBatterySettings()}}
+}
+renderAll();startTick();syncNative();
+window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri};
+})();
