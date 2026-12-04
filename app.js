@@ -4,15 +4,16 @@ var VER='1.0.0';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
-var METHODS=[['Egyptian','الهيئة المصرية العامة للمساحة (الافتراضي)'],['MuslimWorldLeague','رابطة العالم الإسلامي'],['UmmAlQura','أم القرى (مكة)'],['Karachi','جامعة العلوم الإسلامية بكراتشي'],['NorthAmerica','أمريكا الشمالية (ISNA)'],['Dubai','دبي'],['Kuwait','الكويت'],['Qatar','قطر'],['Singapore','سنغافورة'],['Turkey','تركيا (ديانت)'],['Tehran','طهران'],['MoonsightingCommittee','لجنة رؤية الهلال']];
+var METHODS=[['Egyptian','الهيئة المصرية للمساحة (افتراضي)'],['MuslimWorldLeague','رابطة العالم الإسلامي'],['UmmAlQura','أم القرى (مكة)'],['Karachi','جامعة العلوم الإسلامية بكراتشي'],['NorthAmerica','أمريكا الشمالية (ISNA)'],['Dubai','دبي'],['Kuwait','الكويت'],['Qatar','قطر'],['Singapore','سنغافورة'],['Turkey','تركيا (ديانت)'],['Tehran','طهران'],['MoonsightingCommittee','لجنة رؤية الهلال']];
 var CITIES=[
 ['القاهرة',30.0444,31.2357,'Africa/Cairo'],['الجيزة',30.0131,31.2089,'Africa/Cairo'],['شبين القناطر',30.1906,31.3094,'Africa/Cairo'],['بنها',30.4660,31.1848,'Africa/Cairo'],['الإسكندرية',31.2001,29.9187,'Africa/Cairo'],['بورسعيد',31.2653,32.3019,'Africa/Cairo'],['السويس',29.9668,32.5498,'Africa/Cairo'],['الإسماعيلية',30.5965,32.2715,'Africa/Cairo'],['طنطا',30.7865,31.0004,'Africa/Cairo'],['المنصورة',31.0409,31.3785,'Africa/Cairo'],['الزقازيق',30.5877,31.5020,'Africa/Cairo'],['دمياط',31.4165,31.8133,'Africa/Cairo'],['شبين الكوم',30.5972,30.9876,'Africa/Cairo'],['كفر الشيخ',31.1107,30.9388,'Africa/Cairo'],['دمنهور',31.0341,30.4682,'Africa/Cairo'],['الفيوم',29.3084,30.8428,'Africa/Cairo'],['بني سويف',29.0661,31.0994,'Africa/Cairo'],['المنيا',28.1099,30.7503,'Africa/Cairo'],['أسيوط',27.1783,31.1859,'Africa/Cairo'],['سوهاج',26.5591,31.6948,'Africa/Cairo'],['قنا',26.1551,32.7160,'Africa/Cairo'],['الأقصر',25.6872,32.6396,'Africa/Cairo'],['أسوان',24.0889,32.8998,'Africa/Cairo'],['الغردقة',27.2579,33.8116,'Africa/Cairo'],['شرم الشيخ',27.9158,34.3300,'Africa/Cairo'],['العريش',31.1316,33.7984,'Africa/Cairo'],['مرسى مطروح',31.3543,27.2373,'Africa/Cairo'],['الخارجة',25.4390,30.5586,'Africa/Cairo'],
 ['مكة المكرمة',21.4225,39.8262,'Asia/Riyadh'],['المدينة المنورة',24.4672,39.6111,'Asia/Riyadh'],['الرياض',24.7136,46.6753,'Asia/Riyadh'],['جدة',21.4858,39.1925,'Asia/Riyadh'],['دبي',25.2048,55.2708,'Asia/Dubai'],['الكويت',29.3759,47.9774,'Asia/Kuwait'],['الدوحة',25.2854,51.5310,'Asia/Qatar'],['عمّان',31.9454,35.9284,'Asia/Amman'],['القدس',31.7683,35.2137,'Asia/Jerusalem'],['بيروت',33.8938,35.5018,'Asia/Beirut'],['بغداد',33.3152,44.3661,'Asia/Baghdad'],['الخرطوم',15.5007,32.5599,'Africa/Khartoum'],['طرابلس',32.8872,13.1913,'Africa/Tripoli'],['تونس',36.8065,10.1815,'Africa/Tunis'],['الجزائر',36.7538,3.0588,'Africa/Algiers'],['الدار البيضاء',33.5731,-7.5898,'Africa/Casablanca']];
 var $=function(id){return document.getElementById(id)};
+var NATIVE=!!window.NativeBridge;
 var KEY='prayer-app-v1';
 var S={loc:null,method:'Egyptian',madhab:'Shafi',adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:0,isha:0},h24:false,hj:0,rem:false,snd:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},sndOn:false,lastKey:''};
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k]}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncNative==='function')syncNative()}
 // ask the browser to keep stored settings (survives restarts); harmless if refused
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
@@ -57,6 +58,15 @@ function useGps(errEl,btn){
   errEl.textContent='';
   if(!navigator.geolocation){errEl.textContent='الموقع غير متاح في هذا المتصفح. اختر مدينتك من القائمة.';return}
   btn.disabled=true;btn.textContent='جارٍ تحديد الموقع…';
+  if(NATIVE&&window.NativeBridge.requestLocation){
+    window.__onNativeLoc=function(lat,lon,err){
+      btn.disabled=false;btn.textContent='استخدم موقعي';
+      if(err){errEl.textContent=err==='denied'?'تم رفض إذن الموقع. اختر مدينتك من القائمة، أو فعّل الإذن من إعدادات الهاتف.':'تعذر تحديد الموقع. اختر مدينتك من القائمة.';return}
+      var tz='Africa/Cairo';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
+      setLoc(+(+lat).toFixed(4),+(+lon).toFixed(4),tz,'موقعي الحالي');
+    };
+    window.NativeBridge.requestLocation();return;
+  }
   navigator.geolocation.getCurrentPosition(function(p){
     btn.disabled=false;btn.textContent='استخدم موقعي';
     var tz='Africa/Cairo';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||tz}catch(e){}
@@ -247,7 +257,7 @@ function checkReminder(){
       S.lastKey=(S.lastKey+'|'+key).split('|').slice(-8).join('|');save();
       if(S.rem){$('toastmsg').textContent='حان الآن موعد صلاة '+NAMES[k];$('toast').style.display='flex';
       try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
-      if(S.sndOn&&S.snd[k])playSound();
+      if(S.sndOn&&S.snd[k]&&!NATIVE)playSound();
     }
   });
 }
@@ -263,8 +273,28 @@ $('s_snd').onchange=function(){S.sndOn=this.checked;save();if(this.checked){var 
 $('s_test').onclick=playSound;sndUI();
 $('toastx').onclick=function(){$('toast').style.display='none'};
 
+// ---------- native Android alarms (APK only): hand the next 60 days of times to the app, which sets phone alarms
+var syncT=null;
+function syncNative(){
+  if(!NATIVE||!S.loc)return;
+  clearTimeout(syncT);syncT=setTimeout(function(){
+    try{
+      var n=new Date(),td=tzDate(n,S.loc.tz),out=[],i,k;
+      for(i=0;i<60;i++){
+        var d=new Date(Date.UTC(td.y,td.m-1,td.d+i,12)),t=calc(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+        for(var j=0;j<SP.length;j++){k=SP[j];if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k]])}
+      }
+      window.NativeBridge.schedule(JSON.stringify(out));
+    }catch(e){}
+  },400);
+}
 // ---------- boot
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
-renderAll();startTick();
+if(NATIVE){
+  var w=document.getElementById('s_sndw');if(w)w.innerHTML='في تطبيق الأندرويد يُضبط الأذان كمنبّه على الهاتف لمدة 60 يوماً قادمة، ويعمل والتطبيق مغلق. يتجدد الجدول كلما فتحت التطبيق، فافتحه مرة كل شهر على الأقل. بعض الهواتف (شاومي وسامسونج وغيرها) توقف المنبهات لتوفير البطارية، فاسمح للتطبيق من إعدادات البطارية.';
+  var hn=document.getElementById('homenote');if(hn)hn.innerHTML='<b>تنبيه:</b> الأذان يعمل كمنبّه على الهاتف حتى والتطبيق مغلق، بشرط تفعيل «تشغيل الصوت عند الموعد» من الإعدادات وإعطاء الصلاحيات. بعض الهواتف توقف المنبهات لتوفير البطارية. لا تعتمد عليه وحده في أمر مهم.';
+  var bb=document.getElementById('s_batt');if(bb){bb.style.display='block';bb.onclick=function(){window.NativeBridge.openBatterySettings&&window.NativeBridge.openBatterySettings()}}
+}
+renderAll();startTick();syncNative();
 window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri};
 })();
