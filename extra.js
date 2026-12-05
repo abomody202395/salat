@@ -270,17 +270,18 @@
       '<button id="q_play">▶ تلاوة السورة</button>' +
       '<button id="q_dl2" class="' + (DL[s] ? 'on' : '') + '">' + (DL[s] ? 'محفوظة ✓' : 'تحميل') + '</button></div>';
     if (s !== 1 && s !== 9) h += '<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>';
-    h += '<div id="q_ayat">';
+    h += '<div id="q_ayat" class="mushaf">';
     for (var i = 0; i < ay.length; i++) {
-      h += '<div class="ayah" id="ay_' + (i + 1) + '"><div class="tx">' + ay[i] + '</div><div class="an">' + (i + 1) + '</div></div>';
+      h += '<span class="aya" id="ay_' + (i + 1) + '" data-a="' + (i + 1) + '">' + ay[i] +
+           '<span class="an">' + (i + 1) + '</span></span> ';
     }
-    h += '</div><div class="hint">اضغط على أي آية عشان تسمعها من عندها. التلاوة بصوت ياسر الدوسري.</div>';
+    h += '</div><div class="hint">السورة كاملة متصلة زي المصحف. اضغط على أي آية عشان تسمعها من عندها، والآية اللي بتتقرأ بتتظلل والصفحة بتوصلها لوحدها. التلاوة بصوت ياسر الدوسري.</div>';
     $('q_body').innerHTML = h;
     $('q_back').onclick = function () { stopAudio(); QV.view = 'list'; renderQuran(); };
     $('q_play').onclick = function () { playAyah(s, QV.from || 1); };
     $('q_dl2').onclick = function () { toggleDownload(s, $('q_dl2')); };
-    Array.prototype.forEach.call($('q_ayat').querySelectorAll('.ayah'), function (el) {
-      el.onclick = function () { playAyah(s, +el.id.replace('ay_', '')); };
+    Array.prototype.forEach.call($('q_ayat').querySelectorAll('.aya'), function (el) {
+      el.onclick = function () { playAyah(s, +el.dataset.a); };
     });
     if (QV.from > 1) {
       var t = $('ay_' + QV.from); if (t) setTimeout(function () { t.scrollIntoView({ block: 'center' }); }, 60);
@@ -293,12 +294,15 @@
     if (AU) { try { AU.pause(); } catch (e) { } }
     playing = null;
     var b = $('qbar'); if (b) b.classList.remove('on');
-    Array.prototype.forEach.call(document.querySelectorAll('.ayah.on'), function (e) { e.classList.remove('on'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.aya.on'), function (e) { e.classList.remove('on'); });
   }
   function highlight(a) {
-    Array.prototype.forEach.call(document.querySelectorAll('.ayah.on'), function (e) { e.classList.remove('on'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.aya.on'), function (e) { e.classList.remove('on'); });
     var el = $('ay_' + a);
-    if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (!el) return;
+    el.classList.add('on');
+    var r = el.getBoundingClientRect(), vh = window.innerHeight || 640;
+    if (r.top < vh * 0.22 || r.bottom > vh * 0.74) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   function playAyah(s, a) {
     if (!AU) { AU = new Audio(); AU.preload = 'auto'; }

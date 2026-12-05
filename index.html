@@ -207,6 +207,23 @@ tr.fri td:first-child{color:var(--teal)}
 .dcard .src{margin-top:9px;font-size:11.5px;color:var(--teal);font-weight:600}
 .hint{font-size:11.5px;color:var(--muted);text-align:center;padding:0 26px 10px;line-height:1.8}
 
+/* continuous mushaf reader */
+.mushaf{background:var(--card);border-radius:20px;margin:0 12px;padding:16px 18px 30px;box-shadow:0 4px 14px var(--shadow);
+ font-family:'Amiri Quran','Cairo',serif;font-size:20.5px;line-height:2.45;color:var(--ink);text-align:justify;
+ text-align-last:center;direction:rtl}
+.mushaf .aya{cursor:pointer;padding:1px 2px;border-radius:7px;transition:background .18s,color .18s;
+ -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mushaf .aya .an{display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:27px;padding:0 4px;
+ margin:0 6px;border-radius:50%;border:1.5px solid var(--clay);background:var(--tint);color:var(--clay);
+ font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;line-height:1;direction:ltr;vertical-align:middle}
+.mushaf .aya.on{background:var(--tint);color:var(--teal)}
+.mushaf .aya.on .an{background:var(--teal);border-color:var(--teal);color:#fff}
+
+.basis{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+.seg.pre button{font-size:13px}
+#s_prep button{min-width:0;padding:10px 0;font-size:14px}
+.seg.pre button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.sw.off{opacity:.45}
 </style>
 </head>
 <body>
@@ -249,7 +266,7 @@ tr.fri td:first-child{color:var(--teal)}
    </div>
    <div class="hbar"><i id="h_bar"></i></div>
   </div>
-  <div class="card list"><div id="plist"></div></div>
+  <div class="card list"><div id="plist"></div><div class="basis" id="h_basis"></div></div>
   <div class="fnote" id="homenote"><b>تنبيه:</b> هذا تطبيق ويب، ولا يستطيع تشغيل الأذان في موعده بشكل مضمون والهاتف في وضع السكون أو التطبيق مغلق. التنبيه داخل التطبيق يعمل فقط ما دام التطبيق مفتوحاً والشاشة تعمل. لا تعتمد عليه كمنبه للصلاة.</div>
  </div>
 </section>
@@ -287,9 +304,11 @@ tr.fri td:first-child{color:var(--teal)}
   <div class="note" id="s_err" style="color:var(--danger);margin-top:8px"></div>
  </div>
  <div class="card"><h2>طريقة الحساب</h2>
+  <div class="note" id="s_mnow" style="margin:0 0 10px;color:var(--teal);font-weight:600"></div>
   <select id="s_method"></select>
   <label>المذهب في حساب العصر</label>
   <div class="seg" id="s_madhab"><button data-v="Shafi">الجمهور (قياسي)</button><button data-v="Hanafi">الحنفي</button></div>
+  <div class="note" id="s_madnote" style="margin-top:8px"></div>
  </div>
  <div class="card"><h2>تعديل يدوي بالدقائق</h2><div id="s_adj"></div>
   <div class="note" style="margin-top:8px">يُضاف إلى الوقت المحسوب. استخدمه لو عندك تقويم محلي مختلف قليلاً.</div></div>
@@ -299,6 +318,12 @@ tr.fri td:first-child{color:var(--teal)}
   <div class="btns"><button class="btn s" id="s_test">تجربة الصوت</button></div>
   <div class="btns"><button class="btn s" id="s_batt" style="display:none">السماح بالعمل في الخلفية (البطارية)</button></div>
   <div class="warn"><span id="s_sndw">الصوت يعمل بشكل موثوق فقط والتطبيق مفتوح في الواجهة والشاشة تعمل. تطبيق الويب لا يستطيع إيقاظ هاتف نائم ولا تشغيل الصوت والتطبيق مغلق. لا تعتمد عليه بدلاً من منبه الهاتف.</span> <span id="s_sndnote"></span><br><small style="color:var(--muted)">تسجيل التكبير بصوت الشيخ ياسر الدوسري (مصدر: إسلام ويب)، للاستخدام الشخصي فقط.</small></div>
+ </div>
+ <div class="card"><h2>تنبيه قبل الصلاة</h2>
+  <div class="sw"><label for="s_preon">تنبيه قبل الموعد</label><input type="checkbox" id="s_preon"></div>
+  <label>قبل الموعد بـ (دقايق)</label>
+  <div class="seg" id="s_prep"></div>
+  <div class="note" id="s_prenote" style="margin-top:8px"></div>
  </div>
  <div class="card"><h2>التنبيه والتاريخ</h2>
   <div class="step"><span>تعديل التاريخ الهجري</span><span class="c"><button data-hj="-1">−</button><b id="s_hj">0</b><button data-hj="1">+</button></span></div>

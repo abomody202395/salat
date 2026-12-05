@@ -1,17 +1,17 @@
 (function(){
 'use strict';
-var VER='1.2.1';
+var VER='1.2.2';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
-var METHODS=[['Egyptian','الهيئة المصرية للمساحة (افتراضي)'],['MuslimWorldLeague','رابطة العالم الإسلامي'],['UmmAlQura','أم القرى (مكة)'],['Karachi','جامعة العلوم الإسلامية بكراتشي'],['NorthAmerica','أمريكا الشمالية (ISNA)'],['Dubai','دبي'],['Kuwait','الكويت'],['Qatar','قطر'],['Singapore','سنغافورة'],['Turkey','تركيا (ديانت)'],['Tehran','طهران'],['MoonsightingCommittee','لجنة رؤية الهلال']];
+var METHODS=[['Egyptian','الهيئة المصرية للمساحة (مصر)'],['MuslimWorldLeague','رابطة العالم الإسلامي'],['UmmAlQura','أم القرى (مكة)'],['Karachi','جامعة العلوم الإسلامية بكراتشي'],['NorthAmerica','أمريكا الشمالية (ISNA)'],['Dubai','دبي'],['Kuwait','الكويت'],['Qatar','قطر'],['Singapore','سنغافورة'],['Turkey','تركيا (ديانت)'],['Tehran','طهران'],['MoonsightingCommittee','لجنة رؤية الهلال']];
 var CITIES=[
 ['القاهرة',30.0444,31.2357,'Africa/Cairo'],['الجيزة',30.0131,31.2089,'Africa/Cairo'],['شبين القناطر',30.1906,31.3094,'Africa/Cairo'],['بنها',30.4660,31.1848,'Africa/Cairo'],['الإسكندرية',31.2001,29.9187,'Africa/Cairo'],['بورسعيد',31.2653,32.3019,'Africa/Cairo'],['السويس',29.9668,32.5498,'Africa/Cairo'],['الإسماعيلية',30.5965,32.2715,'Africa/Cairo'],['طنطا',30.7865,31.0004,'Africa/Cairo'],['المنصورة',31.0409,31.3785,'Africa/Cairo'],['الزقازيق',30.5877,31.5020,'Africa/Cairo'],['دمياط',31.4165,31.8133,'Africa/Cairo'],['شبين الكوم',30.5972,30.9876,'Africa/Cairo'],['كفر الشيخ',31.1107,30.9388,'Africa/Cairo'],['دمنهور',31.0341,30.4682,'Africa/Cairo'],['الفيوم',29.3084,30.8428,'Africa/Cairo'],['بني سويف',29.0661,31.0994,'Africa/Cairo'],['المنيا',28.1099,30.7503,'Africa/Cairo'],['أسيوط',27.1783,31.1859,'Africa/Cairo'],['سوهاج',26.5591,31.6948,'Africa/Cairo'],['قنا',26.1551,32.7160,'Africa/Cairo'],['الأقصر',25.6872,32.6396,'Africa/Cairo'],['أسوان',24.0889,32.8998,'Africa/Cairo'],['الغردقة',27.2579,33.8116,'Africa/Cairo'],['شرم الشيخ',27.9158,34.3300,'Africa/Cairo'],['العريش',31.1316,33.7984,'Africa/Cairo'],['مرسى مطروح',31.3543,27.2373,'Africa/Cairo'],['الخارجة',25.4390,30.5586,'Africa/Cairo'],
 ['مكة المكرمة',21.4225,39.8262,'Asia/Riyadh'],['المدينة المنورة',24.4672,39.6111,'Asia/Riyadh'],['الرياض',24.7136,46.6753,'Asia/Riyadh'],['جدة',21.4858,39.1925,'Asia/Riyadh'],['دبي',25.2048,55.2708,'Asia/Dubai'],['الكويت',29.3759,47.9774,'Asia/Kuwait'],['الدوحة',25.2854,51.5310,'Asia/Qatar'],['عمّان',31.9454,35.9284,'Asia/Amman'],['القدس',31.7683,35.2137,'Asia/Jerusalem'],['بيروت',33.8938,35.5018,'Asia/Beirut'],['بغداد',33.3152,44.3661,'Asia/Baghdad'],['الخرطوم',15.5007,32.5599,'Africa/Khartoum'],['طرابلس',32.8872,13.1913,'Africa/Tripoli'],['تونس',36.8065,10.1815,'Africa/Tunis'],['الجزائر',36.7538,3.0588,'Africa/Algiers'],['الدار البيضاء',33.5731,-7.5898,'Africa/Casablanca']];
 var $=function(id){return document.getElementById(id)};
 var NATIVE=!!window.NativeBridge;
 var KEY='prayer-app-v1';
-var S={loc:null,method:'Egyptian',madhab:'Shafi',adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:0,isha:0},h24:false,hj:0,rem:false,snd:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},sndOn:false,lastKey:''};
+var S={loc:null,method:'Egyptian',madhab:'Shafi',adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:0,isha:0},h24:false,hj:0,rem:false,snd:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},sndOn:false,preOn:false,pre:10,lastKey:''};
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k]}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncNative==='function')syncNative()}
 // ask the browser to keep stored settings (survives restarts); harmless if refused
@@ -93,6 +93,13 @@ $('s_method').value=S.method;
 $('s_method').onchange=function(){S.method=this.value;save();renderAll()};
 function segSync(){document.querySelectorAll('#s_madhab button').forEach(function(b){b.classList.toggle('on',b.dataset.v===S.madhab)})}
 document.querySelectorAll('#s_madhab button').forEach(function(b){b.onclick=function(){S.madhab=b.dataset.v;save();segSync();renderAll()}});
+function methodName(){var m=METHODS.filter(function(x){return x[0]===S.method})[0];return m?m[1]:S.method}
+function madhabName(){return S.madhab==='Hanafi'?'الحنفي':'الجمهور (قياسي)'}
+function basisUI(){
+  var mn=$('s_mnow');if(mn)mn.textContent='المواقيت محسوبة الآن بـ: '+methodName();
+  var md=$('s_madnote');if(md)md.textContent='العصر محسوب على مذهب '+madhabName()+'.';
+  var hb=$('h_basis');if(hb)hb.textContent=methodName()+' · العصر: '+madhabName();
+}
 function adjUI(){
   $('s_adj').innerHTML=PR.map(function(k){var v=+S.adj[k]||0;return '<div class="step"><span>'+NAMES[k]+'</span><span class="c"><button data-k="'+k+'" data-d="-1">−</button><b>'+(v>0?'+':'')+v+' د</b><button data-k="'+k+'" data-d="1">+</button></span></div>'}).join('');
   $('s_adj').querySelectorAll('button').forEach(function(b){b.onclick=function(){var k=b.dataset.k;S.adj[k]=Math.max(-30,Math.min(30,(+S.adj[k]||0)+ +b.dataset.d));save();adjUI();renderAll()}});
@@ -101,6 +108,21 @@ function hjUI(){$('s_hj').textContent=(S.hj>0?'+':'')+S.hj}
 document.querySelectorAll('[data-hj]').forEach(function(b){b.onclick=function(){S.hj=Math.max(-2,Math.min(2,S.hj+ +b.dataset.hj));save();hjUI();renderAll()}});
 $('s_24').checked=!!S.h24;$('s_24').onchange=function(){S.h24=this.checked;save();renderAll()};
 $('s_rem').checked=!!S.rem;$('s_rem').onchange=function(){S.rem=this.checked;save()};
+var PRE_OPTS=[5,10,15,20,30];
+function preNote(){
+  var n=$('s_prenote');if(!n)return;
+  n.textContent=NATIVE?('بيوصل كمنبّه على الهاتف قبل الموعد بـ'+S.pre+' دقيقة، حتى والتطبيق مقفول. الجدول بيتجدد كل ما تفتح التطبيق.')
+    :('بيوصل تنبيه جوه التطبيق قبل الموعد بـ'+S.pre+' دقيقة، والتطبيق مفتوح بس. التطبيق على أندرويد بيوصّل التنبيه والهاتف مقفول.');
+}
+function preUI(){
+  $('s_preon').checked=!!S.preOn;
+  $('s_prep').innerHTML=PRE_OPTS.map(function(m){return '<button data-m="'+m+'" class="'+(+S.pre===m?'on':'')+'">'+m+'</button>'}).join('');
+  $('s_prep').querySelectorAll('button').forEach(function(b){b.onclick=function(){S.pre=+b.dataset.m;save();preUI()}});
+  $('s_prep').style.opacity=S.preOn?'1':'.45';
+  preNote();
+}
+$('s_preon').onchange=function(){S.preOn=this.checked;save();preUI()};
+preUI();
 $('ver').textContent=VER;
 segSync();adjUI();hjUI();
 
@@ -125,9 +147,9 @@ function renderAll(){
   $('homebody').style.display=S.loc?'block':'none';
   $('place').textContent=S.loc?(S.loc.name+' · '+S.loc.lat.toFixed(2)+'، '+S.loc.lon.toFixed(2)):'اختر موقعك للبدء';
   $('s_loc').textContent=S.loc?('الموقع المحفوظ: '+S.loc.name+' ('+S.loc.lat+', '+S.loc.lon+') · المنطقة الزمنية '+S.loc.tz+'. لا نعيد طلب الموقع. التواريخ والمواقيت تتحدث تلقائياً كل يوم.'):'لم يتم تحديد موقع بعد.';
-  $('s_method').value=S.method;
+  $('s_method').value=S.method;basisUI();sndTimes();
   if(!S.loc){return}
-  lastDay='';ensureDay();renderHome();if(view==='month')renderMonth();if(view==='qibla')renderQibla();
+  lastDay='';ensureDay();renderHome();sndTimes();if(view==='month')renderMonth();if(view==='qibla')renderQibla();
 }
 function renderHome(){
   var now=new Date(),nx=nextPrayer(now),tz=S.loc.tz;
@@ -257,10 +279,18 @@ window.addEventListener('pageshow',function(){startTick()});
 
 // ---------- in-app reminder
 function checkReminder(){
-  if((!S.rem&&!S.sndOn)||!times)return;
+  if((!S.rem&&!S.sndOn&&!S.preOn)||!times)return;
   var now=Date.now();
   ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
     var t=times[k].getTime(),key=today.y+'-'+today.m+'-'+today.d+k;
+    if(S.preOn&&S.pre>0){
+      var pt=t-S.pre*60000,pk='p'+key;
+      if(now>=pt&&now-pt<120000&&S.lastKey.indexOf(pk)<0){
+        S.lastKey=(S.lastKey+'|'+pk).split('|').slice(-8).join('|');save();
+        $('toastmsg').textContent='باقي '+S.pre+' دقيقة على صلاة '+NAMES[k];$('toast').style.display='flex';
+        try{if(navigator.vibrate)navigator.vibrate([120,80,120])}catch(e){}
+      }
+    }
     if(now>=t&&now-t<120000&&S.lastKey.indexOf(key)<0){
       S.lastKey=(S.lastKey+'|'+key).split('|').slice(-8).join('|');save();
       if(S.rem){$('toastmsg').textContent='حان الآن موعد صلاة '+NAMES[k];$('toast').style.display='flex';
@@ -274,10 +304,20 @@ var AUD=null;
 function aud(){if(!AUD){AUD=new Audio('takbir.mp3');AUD.preload='auto'}return AUD}
 function playSound(){try{var a=aud();a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){$('s_sndnote').textContent='المتصفح منع تشغيل الصوت. افتح التطبيق واضغط تجربة الصوت مرة.'})}catch(e){}}
 var SP=['fajr','dhuhr','asr','maghrib','isha'];
-function sndUI(){$('s_sndp').innerHTML=SP.map(function(k){return '<div class="sw"><label for="sp_'+k+'" style="margin:0;color:var(--t);font-size:15px">'+NAMES[k]+'</label><input type="checkbox" id="sp_'+k+'" data-k="'+k+'"'+(S.snd[k]?' checked':'')+'></div>'}).join('');
- $('s_sndp').querySelectorAll('input').forEach(function(i){i.onchange=function(){S.snd[i.dataset.k]=i.checked;save()}})}
+function sndUI(){
+ var tz=S.loc?S.loc.tz:'Africa/Cairo';
+ $('s_sndp').innerHTML=SP.map(function(k){
+   var tm=times?fmtTime(times[k],tz):'';
+   return '<div class="sw'+(S.sndOn?'':' off')+'"><label for="sp_'+k+'" style="margin:0;color:var(--ink);font-size:15px">'+NAMES[k]+' <small id="spt_'+k+'" style="color:var(--muted);font-size:12.5px">'+tm+'</small></label><input type="checkbox" id="sp_'+k+'" data-k="'+k+'"'+(S.snd[k]?' checked':'')+'>'+'</div>'}).join('');
+ $('s_sndp').querySelectorAll('input').forEach(function(i){i.onchange=function(){S.snd[i.dataset.k]=i.checked;save()}});
+}
+function sndTimes(){
+ var tz=S.loc?S.loc.tz:'Africa/Cairo';
+ SP.forEach(function(k){var e=$('spt_'+k);if(e)e.textContent=times?fmtTime(times[k],tz):''});
+ var w=$('s_sndp');if(w)Array.prototype.forEach.call(w.querySelectorAll('.sw'),function(d){d.classList.toggle('off',!S.sndOn)});
+}
 $('s_snd').checked=!!S.sndOn;
-$('s_snd').onchange=function(){S.sndOn=this.checked;save();if(this.checked){var a=aud();a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.muted=false;a.currentTime=0}).catch(function(){a.muted=false})}};
+$('s_snd').onchange=function(){S.sndOn=this.checked;save();sndUI();if(this.checked){var a=aud();a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.muted=false;a.currentTime=0}).catch(function(){a.muted=false})}};
 $('s_test').onclick=playSound;sndUI();
 $('toastx').onclick=function(){$('toast').style.display='none'};
 
@@ -290,7 +330,10 @@ function syncNative(){
       var n=new Date(),td=tzDate(n,S.loc.tz),out=[],i,k;
       for(i=0;i<60;i++){
         var d=new Date(Date.UTC(td.y,td.m-1,td.d+i,12)),t=calc(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
-        for(var j=0;j<SP.length;j++){k=SP[j];if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k]])}
+        for(var j=0;j<SP.length;j++){k=SP[j];
+          if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k]]);
+          if(S.preOn&&S.pre>0){var pt=t[k].getTime()-S.pre*60000;if(pt>Date.now())out.push([pt,NAMES[k],'pre',+S.pre])}
+        }
       }
       window.NativeBridge.schedule(JSON.stringify(out));
     }catch(e){}
