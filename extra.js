@@ -38,7 +38,7 @@
   function ramadanState() {
     var t = todayParts(), h = hijParts(t.y, t.m, t.d);
     var inRamadan = h.m === 9;
-    var ramYear = inRamadan ? h.y : (h.m > 9 ? h.y : h.y - 1);
+    var ramYear = h.y;
     if (R.y !== ramYear) { R = { y: ramYear, days: {} }; lsSet(RKEY, R); }
     return { h: h, inRamadan: inRamadan, day: inRamadan ? h.d : 0 };
   }
@@ -61,15 +61,18 @@
     var st = ramadanState(), t = todayParts();
     $('r_hij').textContent = st.h.d ? (st.h.d + ' ' + HMONTH[st.h.m] + ' ' + st.h.y + ' هـ') : '';
     var now = new Date();
-    var card = $('r_card'), track = $('r_track');
+    var card = $('r_card'), track = $('r_track'), pre = $('r_pre'), ifta = $('r_ifta');
+    var info = ramadanStartInfo();
+    // the eve: today is the last day of Sha'ban, tonight is the first tarawih, tomorrow the first fast
+    var eve = !st.inRamadan && info.left === 1;
 
-    if (!st.inRamadan) {
+    if (!st.inRamadan && !eve) {
       // before Ramadan: one big countdown, and no tracker yet
       if (track) track.style.display = 'none';
-      var pre = $('r_pre'); if (pre) pre.style.display = '';
-      var info = ramadanStartInfo(), big, sub1 = '';
+      if (pre) pre.style.display = '';
+      if (ifta) ifta.style.display = '';
+      var big, sub1 = '';
       if (info.left === 0) big = 'رمضان النهاردة';
-      else if (info.left === 1) big = 'بكرة رمضان';
       else if (info.left === 2) big = 'بعد بكرة رمضان';
       else if (info.left > 2) big = 'فاضل ' + info.left + ' يوم';
       else big = '—';
@@ -81,27 +84,35 @@
     }
 
     if (track) track.style.display = '';
-    var pre = $('r_pre'); if (pre) pre.style.display = 'none';
+    if (pre) pre.style.display = 'none';
+    if (ifta) ifta.style.display = st.inRamadan ? 'none' : '';
     var tt = timesFor(t.y, t.m, t.d);
     if (!tt) { card.innerHTML = '<div class="pat"></div><div class="lbl">رمضان</div><div class="big">—</div>'; return; }
 
-    // countdown: to maghrib (iftar) if before it, else to fajr tomorrow (suhoor)
-    var maghrib = tt.maghrib, fajr = tt.fajr;
-    var target, label, start, end;
-    if (now < maghrib) {
-      target = maghrib; label = 'باقي على الإفطار'; start = fajr; end = maghrib;
+    if (eve) {
+      // the night of the first tarawih: say it plainly, and open the tracker for tomorrow's fast
+      card.innerHTML = '<div class="pat"></div><div class="lbl">ليلة أول رمضان ' + info.h.y + ' هـ</div>' +
+        '<div class="big2">التراويح الليلة</div>' +
+        '<div class="sub2"><span>العشاء ' + fmt(tt.isha) + '</span><span>بكرة أول يوم صيام</span></div>';
     } else {
-      var nx = new Date(Date.UTC(t.y, t.m - 1, t.d + 1, 12));
-      var tt2 = timesFor(nx.getUTCFullYear(), nx.getUTCMonth() + 1, nx.getUTCDate());
-      target = tt2 ? tt2.fajr : new Date(now.getTime() + 3600000); label = 'باقي على السحور'; start = maghrib; end = target;
+      // countdown: to maghrib (iftar) if before it, else to fajr tomorrow (suhoor)
+      var maghrib = tt.maghrib, fajr = tt.fajr;
+      var target, label, start, end;
+      if (now < maghrib) {
+        target = maghrib; label = 'باقي على الإفطار'; start = fajr; end = maghrib;
+      } else {
+        var nx = new Date(Date.UTC(t.y, t.m - 1, t.d + 1, 12));
+        var tt2 = timesFor(nx.getUTCFullYear(), nx.getUTCMonth() + 1, nx.getUTCDate());
+        target = tt2 ? tt2.fajr : new Date(now.getTime() + 3600000); label = 'باقي على السحور'; start = maghrib; end = target;
+      }
+      var ms = target - now; if (ms < 0) ms = 0;
+      var hh = Math.floor(ms / 3600000), mm = Math.floor(ms % 3600000 / 60000), ss = Math.floor(ms % 60000 / 1000);
+      var f = (now - start) / (end - start); if (!isFinite(f)) f = 0;
+      card.innerHTML = '<div class="pat"></div><div class="lbl">' + label + '</div>' +
+        '<div class="big">' + pad(hh) + ':' + pad(mm) + ':' + pad(ss) + '</div>' +
+        '<div class="bar"><i style="width:' + Math.max(2, Math.min(100, f * 100)).toFixed(1) + '%"></i></div>' +
+        '<div class="sub2"><span>الفجر ' + fmt(tt.fajr) + '</span><span>المغرب ' + fmt(tt.maghrib) + '</span></div>';
     }
-    var ms = target - now; if (ms < 0) ms = 0;
-    var hh = Math.floor(ms / 3600000), mm = Math.floor(ms % 3600000 / 60000), ss = Math.floor(ms % 60000 / 1000);
-    var f = (now - start) / (end - start); if (!isFinite(f)) f = 0;
-    card.innerHTML = '<div class="pat"></div><div class="lbl">' + label + '</div>' +
-      '<div class="big">' + pad(hh) + ':' + pad(mm) + ':' + pad(ss) + '</div>' +
-      '<div class="bar"><i style="width:' + Math.max(2, Math.min(100, f * 100)).toFixed(1) + '%"></i></div>' +
-      '<div class="sub2"><span>الفجر ' + fmt(tt.fajr) + '</span><span>المغرب ' + fmt(tt.maghrib) + '</span></div>';
 
     // stats
     var fCount = 0, qCount = 0, streak = 0;
@@ -117,8 +128,9 @@
     var g = '';
     for (var k = 1; k <= 30; k++) {
       var rec = R.days[k] || {};
-      var cls = 'g30b' + (rec.f ? ' f' : '') + (rec.q ? ' q' : '') + (st.inRamadan && k === st.day ? ' today' : '');
-      var dis = (!st.inRamadan && st.day === 0) ? ' disabled' : (st.day && k > st.day ? ' disabled' : '');
+      var isToday = st.inRamadan ? (k === st.day) : (eve && k === 1);
+      var cls = 'g30b' + (rec.f ? ' f' : '') + (rec.q ? ' q' : '') + (isToday ? ' today' : '');
+      var dis = st.inRamadan ? ((st.day && k > st.day) ? ' disabled' : '') : (eve ? (k === 1 ? '' : ' disabled') : ' disabled');
       g += '<button class="' + cls + '" data-d="' + k + '"' + dis + '>' + k + '<span class="dot" data-q="' + k + '"></span></button>';
     }
     $('r_grid').innerHTML = g;
@@ -132,7 +144,9 @@
       };
     });
 
-    $('r_note').textContent = 'اليوم ' + st.day + ' من رمضان · سجّل صيامك وقيامك كل يوم';
+    $('r_note').textContent = eve
+      ? 'التراويح الليلة بعد العشاء، وبكرة أول يوم رمضان · تقدر تسجّل صيام بكرة من دلوقتي'
+      : 'اليوم ' + st.day + ' من رمضان · سجّل صيامك وقيامك كل يوم';
   }
 
   /* ================= QURAN ================= */

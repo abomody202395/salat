@@ -344,18 +344,31 @@ $('toastx').onclick=function(){$('toast').style.display='none'};
 
 // ---------- native Android alarms (APK only): hand the next 60 days of times to the app, which sets phone alarms
 var syncT=null;
+// next 1 Ramadan, cached per day and per manual +/- adjustment
+var _re={key:'',left:-1,g:null};
+function ramadanEve(td){
+  var key=td.y+'-'+td.m+'-'+td.d+'|'+(+S.hj||0);
+  if(_re.key===key)return _re;
+  _re={key:key,left:-1,g:null};
+  var j0=jdn(td.y,td.m,td.d),i,g,h;
+  for(i=0;i<430;i++){g=fromJdn(j0+i);h=hijEg(g.y,g.m,g.d,+S.hj||0);if(h.m===9&&h.d===1){_re={key:key,left:i,g:g};break}}
+  return _re;
+}
 function syncNative(){
   if(!NATIVE||!S.loc)return;
   clearTimeout(syncT);syncT=setTimeout(function(){
     try{
       var n=new Date(),td=tzDate(n,S.loc.tz),out=[],i,k;
+      var ev=ramadanEve(td),evLeft=ev.left;
       for(i=0;i<60;i++){
         var d=new Date(Date.UTC(td.y,td.m-1,td.d+i,12)),t=calc(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
         for(var j=0;j<SP.length;j++){k=SP[j];
           if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k],'',0,k]);
           if(S.preOn&&S.pre>0){var pt=t[k].getTime()-S.pre*60000;if(pt>Date.now())out.push([pt,NAMES[k],'pre',+S.pre,k])}
         }
+        if(evLeft>0&&i===evLeft-1&&t.maghrib)out.push([t.maghrib.getTime(),'بكرة رمضان','eve',0,'eve']);
       }
+      if(evLeft-1>=60&&ev.g){var et=calc(ev.g.y,ev.g.m,ev.g.d);if(et&&et.maghrib)out.push([et.maghrib.getTime(),'بكرة رمضان','eve',0,'eve']);}
       window.NativeBridge.schedule(JSON.stringify(out));
     }catch(e){}
   },400);
