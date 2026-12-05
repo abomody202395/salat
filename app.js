@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VER='1.2.0';
+var VER='1.2.1';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
@@ -301,6 +301,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 if(NATIVE){
   var w=document.getElementById('s_sndw');if(w)w.innerHTML='في تطبيق الأندرويد يُضبط الأذان كمنبّه على الهاتف لمدة 60 يوماً قادمة، ويعمل والتطبيق مغلق. يتجدد الجدول كلما فتحت التطبيق، فافتحه مرة كل شهر على الأقل. بعض الهواتف (شاومي وسامسونج وغيرها) توقف المنبهات لتوفير البطارية، فاسمح للتطبيق من إعدادات البطارية.';
   var hn=document.getElementById('homenote');if(hn)hn.innerHTML='<b>تنبيه:</b> الأذان يعمل كمنبّه على الهاتف حتى والتطبيق مغلق، بشرط تفعيل «تشغيل الصوت عند الموعد» من الإعدادات وإعطاء الصلاحيات. بعض الهواتف توقف المنبهات لتوفير البطارية. لا تعتمد عليه وحده في أمر مهم.';
+  var rw=document.getElementById('s_remw');if(rw)rw.innerHTML='<b>تنبيه:</b> التنبيه داخل التطبيق يظهر والتطبيق مفتوح. والأذان يعمل كمنبّه على الهاتف حتى والتطبيق مغلق، بشرط تفعيل «تشغيل الصوت عند الموعد» والسماح بالعمل في الخلفية.';
   var bb=document.getElementById('s_batt');if(bb){bb.style.display='block';bb.onclick=function(){window.NativeBridge.openBatterySettings&&window.NativeBridge.openBatterySettings()}}
 }
 var gg=document.getElementById('h_gear');if(gg)gg.onclick=function(){show('set')};
