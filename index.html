@@ -39,7 +39,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0 auto;max-width:640px;font-family:'Cairo',system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(124px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+body{margin:0 auto;max-width:640px;font-family:'Cairo',system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(136px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 .num{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
 main{padding:0 0 6px}
 .view{display:none}.view.on{display:block}
@@ -62,7 +62,7 @@ main{padding:0 0 6px}
 .hcd{display:inline-block;margin-top:12px;background:rgba(255,255,255,.15);border-radius:999px;padding:8px 18px;font-size:13px;font-weight:500}
 .hbar{position:relative;margin:20px 2px 0;height:3px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden}
 .hbar i{display:block;height:3px;width:0;background:var(--mint);border-radius:3px;transition:width .4s}
-.shdr{background:linear-gradient(158deg,var(--hero1) 0%,var(--hero2) 100%);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 22px 22px;border-radius:0 0 26px 26px;margin-bottom:14px}
+.shdr{background:linear-gradient(158deg,var(--hero1) 0%,var(--hero2) 100%);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 22px 18px;border-radius:0 0 26px 26px;margin-bottom:12px}
 .shdr h1{margin:0;font-size:22px;font-weight:600}
 .shdr p{margin:5px 0 0;font-size:12.5px;color:rgba(255,255,255,.7);line-height:1.7}
 .card{background:var(--card);border-radius:22px;padding:16px;margin:0 16px 12px;box-shadow:0 10px 26px var(--shadow)}
@@ -114,15 +114,15 @@ td:first-child small{display:block;margin:0}
 td small{display:inline;color:var(--muted);font-size:10.5px;margin-inline-start:2px}
 tr.today td{background:var(--tint);color:var(--teal);font-weight:800}
 tr.fri td:first-child{color:var(--teal)}
-.dialwrap{display:flex;justify-content:center;margin-top:4px}
-#dial{width:min(76vw,300px);height:min(76vw,300px)}
+.dialwrap{display:flex;justify-content:center;margin:-6px 0 -2px}
+#dial{width:min(50vw,196px);height:min(50vw,196px)}
 .dial-ring{fill:var(--card2);stroke:var(--line);stroke-width:2}
 .dial-t{fill:var(--muted);font-size:11px;font-family:'Cairo',inherit}
 .dial-n{fill:var(--danger);font-weight:800}
 .tick{stroke:var(--muted);stroke-width:1.2}.tick.big{stroke:var(--ink);stroke-width:2}
 .ptr{fill:var(--teal)}
 .aligned .ptr{fill:var(--ok)}
-.big{font-size:40px;font-weight:300;text-align:center;color:var(--teal);font-variant-numeric:tabular-nums}
+.big{font-size:34px;font-weight:300;text-align:center;color:var(--teal);font-variant-numeric:tabular-nums}
 .aligned .big{color:var(--ok)}
 .center{text-align:center}
 .tabs{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:14px;right:14px;max-width:612px;margin-inline:auto;background:var(--card);border-radius:26px;box-shadow:0 16px 34px var(--shadow);display:flex;align-items:center;justify-content:space-around;height:72px;padding:0 6px;z-index:8}
@@ -133,7 +133,14 @@ tr.fri td:first-child{color:var(--teal)}
 .tab.on .ic{background:var(--teal);color:#fff}
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);inset-inline:14px;max-width:612px;margin-inline:auto;z-index:20;background:var(--teal);color:#fff;border-radius:18px;padding:14px 16px;font-size:15px;font-weight:600;display:none;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 10px 30px var(--shadow)}
 #toast button{background:rgba(255,255,255,.22);border:0;color:#fff;border-radius:11px;padding:8px 14px;font-size:14px;font-weight:600}
+.scrim{position:fixed;bottom:0;left:0;right:0;height:134px;background:linear-gradient(to top,var(--bg) 0,var(--bg) 66%,transparent 100%);pointer-events:none;z-index:7}
 .hidden{display:none!important}
+@media (max-height:700px){
+#dial{width:min(46vw,176px);height:min(46vw,176px)}
+.htm{font-size:clamp(52px,16vw,76px)}
+.prow{height:54px}
+.card.list{padding:6px}
+}
 </style>
 </head>
 <body>
@@ -188,12 +195,12 @@ tr.fri td:first-child{color:var(--teal)}
    <circle cx="150" cy="150" r="5" fill="var(--teal)"/>
   </svg></div>
   <div class="big"><span class="num" id="q_deg">-</span></div>
-  <div class="center note">زاوية القبلة من الشمال (باتجاه عقارب الساعة)</div>
-  <div class="center" id="q_msg" style="margin-top:8px;font-weight:600;color:var(--teal)"></div>
+  <div class="center note" style="margin-top:2px">زاوية القبلة من الشمال (باتجاه عقارب الساعة)</div>
+  <div class="center note" id="q_dist" style="margin-top:8px;font-size:13px"></div>
+  <div class="center" id="q_msg" style="margin-top:10px;font-weight:600;color:var(--teal);line-height:1.6"></div>
   <div class="btns"><button class="btn p" id="q_start">تفعيل البوصلة</button></div>
-  <div class="center note" id="q_dist" style="margin-top:10px"></div>
  </div>
- <div class="card"><div class="warn" style="margin:0">ضع الهاتف أفقياً بعيداً عن المعادن والمغناطيس، وحرّكه على شكل رقم 8 لمعايرة البوصلة. إذا لم يكن في هاتفك بوصلة، أدر نفسك حتى يكون الشمال على زاوية القبلة المكتوبة بالأرقام فوق.</div></div>
+ <div class="card"><div class="warn" style="margin:0">ضع الهاتف أفقياً بعيداً عن المعادن، وحرّكه على شكل 8 لمعايرة البوصلة. لو ما فيش بوصلة في هاتفك، اتجه بالزاوية المكتوبة فوق.</div></div>
 </section>
 
 <section class="view" id="v_month">
@@ -234,6 +241,7 @@ tr.fri td:first-child{color:var(--teal)}
  <div class="card"><h2>عن التطبيق</h2><div class="note">الحساب الفلكي بمكتبة <span class="num">adhan-js 4.4.6</span> (رخصة MIT). يعمل بدون إنترنت بعد أول تحميل، ولا يوجد خادم ولا حساب. إعداداتك محفوظة على جهازك فقط. التاريخ الهجري بتقويم أم القرى وقد يختلف يوماً عن دار الإفتاء، عدّله بالزرّين أعلاه.<br>الإصدار <span class="num" id="ver"></span></div></div>
 </section>
 </main>
+<div class="scrim"></div>
 <nav class="tabs">
  <button class="tab on" data-v="home"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7z"/></svg></span>المواقيت</button>
  <button class="tab" data-v="qibla"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm4.2 5.8l-2.1 6.3-6.3 2.1 2.1-6.3zM12 11a1 1 0 100 2 1 1 0 000-2z"/></svg></span>القبلة</button>
