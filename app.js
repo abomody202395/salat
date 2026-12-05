@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VER='1.1.0';
+var VER='1.2.0';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
@@ -50,6 +50,7 @@ function show(v){
   window.scrollTo(0,0);
   if(v==='month')renderMonth();
   if(v==='qibla'){renderQibla();autoStartCompass()}else stopCompass();
+  if(window.__render)window.__render(v);
 }
 document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
 
@@ -244,7 +245,7 @@ $('q_start').onclick=function(){
 var tickT=null;
 function tick(){
   tickT=null;if(document.hidden||!S.loc)return;
-  ensureDay();renderHome();checkReminder();
+  ensureDay();renderHome();checkReminder();if(window.__ramadanTick)window.__ramadanTick();
   tickT=setTimeout(tick,60000-(Date.now()%60000)+100);
 }
 function startTick(){if(tickT)clearTimeout(tickT);tickT=null;if(!document.hidden&&S.loc)tick()}
@@ -303,7 +304,7 @@ if(NATIVE){
   var bb=document.getElementById('s_batt');if(bb){bb.style.display='block';bb.onclick=function(){window.NativeBridge.openBatterySettings&&window.NativeBridge.openBatterySettings()}}
 }
 var gg=document.getElementById('h_gear');if(gg)gg.onclick=function(){show('set')};
-var qb=document.getElementById('h_qbtn');if(qb)qb.onclick=function(){show('qibla')};
+var qb=document.getElementById('h_qibla');if(qb)qb.onclick=function(){show('qibla')};
 renderAll();startTick();syncNative();
-window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri};
+window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri,tzDate:tzDate,get today(){return today},get times(){return times}};
 })();
