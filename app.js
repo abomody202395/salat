@@ -34,10 +34,22 @@ function calc(y,m,d){
   var t=new adhan.PrayerTimes(c,new Date(y,m-1,d,12,0,0),p);
   var o={};PR.forEach(function(k){o[k]=t[k]});return o;
 }
-function hijri(y,m,d,off){
-  var dt=new Date(Date.UTC(y,m-1,d+(off||0),12));
-  try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(dt).replace(/\u200f/g,'')}catch(e){return ''}
+var HM=['','محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+// Egyptian month starts announced by Dar al-Ifta al-Misriyyah: [hijriYear, hijriMonth, gregY, gregM, gregD]
+// 1 Muharram 1448 = 16 Jun 2026 | 1 Rabi I 1448 = 14 Aug 2026 (Mawlid 12 Rabi I = 25 Aug)
+// 1 Jumada I 1448 = 12 Oct 2026 | 1 Jumada II 1448 = 11 Nov 2026
+var EG=[[1448,1,2026,6,16],[1448,3,2026,8,14],[1448,5,2026,10,12],[1448,6,2026,11,11]];
+function jdn(y,m,d){var a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045}
+function fromJdn(j){var a=j+32044,b=Math.floor((4*a+3)/146097),c=a-Math.floor(146097*b/4),dd=Math.floor((4*c+3)/1461),e=c-Math.floor(1461*dd/4),m=Math.floor((5*e+2)/153);return{y:100*b+dd-4800+Math.floor(m/10),m:m+3-12*Math.floor(m/10),d:e-Math.floor((153*m+2)/5)+1}}
+function umalq(y,m,d){try{var p=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{timeZone:'UTC',day:'numeric',month:'numeric',year:'numeric'}).formatToParts(new Date(Date.UTC(y,m-1,d,12))),r={};p.forEach(function(x){r[x.type]=x.value});return{y:+r.year,m:+r.month,d:+r.day}}catch(e){return{y:0,m:0,d:0}}}
+// Egypt first: an announced Egyptian month start wins. Months Egypt has not announced yet use the standard calendar.
+function hijEg(y,m,d,off){
+  var j=jdn(y,m,d)+(+off||0),best=null,i,a,aj;
+  for(i=0;i<EG.length;i++){a=EG[i];aj=jdn(a[2],a[3],a[4]);if(aj<=j&&(!best||aj>best.j))best={j:aj,a:a}}
+  if(best){var k=j-best.j;if(k>=0&&k<=29)return{y:best.a[0],m:best.a[1],d:k+1}}
+  return umalq(y,m,d+(+off||0));
 }
+function hijri(y,m,d,off){var h=hijEg(y,m,d,off);if(!h.y)return '';return h.d+' '+HM[h.m]+' '+h.y+' هـ'}
 function greg(y,m,d){return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m-1,d,12)))}
 function wd(y,m,d){return new Date(Date.UTC(y,m-1,d,12)).getUTCDay()}
 
@@ -387,5 +399,5 @@ window.__back=function(){
   return false;
 };
 syncTz();renderAll();startTick();syncNative();
-window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri,tzDate:tzDate,get today(){return today},get times(){return times}};
+window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri,hijEg:hijEg,HM:HM,jdn:jdn,fromJdn:fromJdn,tzDate:tzDate,get today(){return today},get times(){return times}};
 })();

@@ -16,6 +16,7 @@
   /* ---------------- hijri ---------------- */
   function hijParts(y, m, d) {
     var off = +(S.hj || 0);
+    if (PQ.hijEg) return PQ.hijEg(y, m, d, off);
     var dt = new Date(Date.UTC(y, m - 1, d + off, 12));
     try {
       var p = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(dt), r = {};
@@ -23,7 +24,8 @@
       return { y: +r.year, m: +r.month, d: +r.day };
     } catch (e) { return { y: 0, m: 0, d: 0 }; }
   }
-  var HMONTH = ['', 'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  var HMONTH = (PQ.HM && PQ.HM.length === 13) ? PQ.HM : ['', 'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  var GMONTH = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
   /* ---------------- prayer times helpers ---------------- */
   function timesFor(y, m, d) { try { return PQ.calc(y, m, d); } catch (e) { return null; } }
@@ -41,24 +43,46 @@
     return { h: h, inRamadan: inRamadan, day: inRamadan ? h.d : 0 };
   }
 
-  function daysToRamadan() {
-    var t = todayParts(), h = hijParts(t.y, t.m, t.d);
-    if (!h.y) return 0;
-    // approximate: 354.367 days per hijri year; estimate via day difference to 1 Ramadan
-    var today = Date.UTC(t.y, t.m - 1, t.d);
-    for (var add = 0; add < 400; add++) {
-      var dt = new Date(today + add * 86400000);
-      var hh = hijParts(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
-      if (hh.m === 9 && hh.d === 1) return add;
+  // the next 1 Ramadan, recomputed whenever the day or the manual adjustment changes
+  var RC = { key: '', left: -1, g: null, h: null };
+  function ramadanStartInfo() {
+    var t = todayParts(), key = t.y + '-' + t.m + '-' + t.d + '|' + (+(S.hj || 0));
+    if (RC.key === key) return RC;
+    RC = { key: key, left: -1, g: null, h: null };
+    if (!PQ.jdn || !PQ.fromJdn) return RC;
+    var j0 = PQ.jdn(t.y, t.m, t.d);
+    for (var i = 0; i < 430; i++) {
+      var g = PQ.fromJdn(j0 + i), h = hijParts(g.y, g.m, g.d);
+      if (h.m === 9 && h.d === 1) { RC = { key: key, left: i, g: g, h: h }; return RC; }
     }
-    return 0;
+    return RC;
   }
   function renderRamadan() {
     var st = ramadanState(), t = todayParts();
-    var tt = timesFor(t.y, t.m, t.d);
     $('r_hij').textContent = st.h.d ? (st.h.d + ' ' + HMONTH[st.h.m] + ' ' + st.h.y + ' هـ') : '';
     var now = new Date();
-    var card = $('r_card');
+    var card = $('r_card'), track = $('r_track');
+
+    if (!st.inRamadan) {
+      // before Ramadan: one big countdown, and no tracker yet
+      if (track) track.style.display = 'none';
+      var pre = $('r_pre'); if (pre) pre.style.display = '';
+      var info = ramadanStartInfo(), big, sub1 = '';
+      if (info.left === 0) big = 'رمضان النهاردة';
+      else if (info.left === 1) big = 'بكرة رمضان';
+      else if (info.left === 2) big = 'بعد بكرة رمضان';
+      else if (info.left > 2) big = 'فاضل ' + info.left + ' يوم';
+      else big = '—';
+      if (info.g) sub1 = 'أول يوم ' + info.g.d + ' ' + GMONTH[info.g.m] + ' ' + info.g.y;
+      card.innerHTML = '<div class="pat"></div><div class="lbl">باقي على رمضان</div>' +
+        '<div class="big2">' + big + '</div>' +
+        (sub1 ? '<div class="sub2"><span>' + sub1 + '</span><span>' + info.h.y + ' هـ</span></div>' : '');
+      return;
+    }
+
+    if (track) track.style.display = '';
+    var pre = $('r_pre'); if (pre) pre.style.display = 'none';
+    var tt = timesFor(t.y, t.m, t.d);
     if (!tt) { card.innerHTML = '<div class="pat"></div><div class="lbl">رمضان</div><div class="big">—</div>'; return; }
 
     // countdown: to maghrib (iftar) if before it, else to fajr tomorrow (suhoor)
@@ -108,13 +132,7 @@
       };
     });
 
-    var note;
-    if (st.inRamadan) note = 'اليوم ' + st.day + ' من رمضان · سجّل صيامك وقيامك كل يوم';
-    else {
-      var left = daysToRamadan();
-      note = left > 0 ? 'باقي ' + left + ' يوم على رمضان ' + (st.h.y + (st.h.m > 9 ? 1 : 0)) + ' هـ' : '';
-    }
-    $('r_note').textContent = note;
+    $('r_note').textContent = 'اليوم ' + st.day + ' من رمضان · سجّل صيامك وقيامك كل يوم';
   }
 
   /* ================= QURAN ================= */
