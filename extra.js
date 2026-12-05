@@ -464,6 +464,17 @@
     });
   }
 
+  /* ================= back gesture ================= */
+  window.__navBack = function () {
+    if (document.querySelector('#v_quran.on') && QV.view === 'read') {
+      stopAudio(); QV.view = 'list'; renderQuran(); return true;
+    }
+    if (document.querySelector('#v_adhkar.on') && AV.cat) {
+      AV.cat = 0; renderAdhkar(); return true;
+    }
+    return false;
+  };
+
   /* ================= hook ================= */
   window.__render = function (v) {
     if (v === 'ramadan') renderRamadan();

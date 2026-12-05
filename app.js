@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VER='1.2.3';
+var VER='1.2.4';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
@@ -265,17 +265,26 @@ $('q_start').onclick=function(){
 
 // ---------- single minute tick (only while screen is on)
 var tickT=null;
+// ---------- follow the phone clock: if the device timezone changes, re-render and re-arm
+function deviceTz(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone;return z||''}catch(e){return ''}}
+function syncTz(){
+  if(!S.loc)return false;
+  var z=deviceTz();
+  if(!z||z===S.loc.tz)return false;
+  S.loc.tz=z;save();renderAll();syncNative();return true;
+}
 function tick(){
   tickT=null;if(document.hidden||!S.loc)return;
+  syncTz();
   ensureDay();renderHome();checkReminder();if(window.__ramadanTick)window.__ramadanTick();
   tickT=setTimeout(tick,60000-(Date.now()%60000)+100);
 }
 function startTick(){if(tickT)clearTimeout(tickT);tickT=null;if(!document.hidden&&S.loc)tick()}
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){if(tickT)clearTimeout(tickT);tickT=null;stopCompass()}
-  else{startTick();if(view==='qibla')autoStartCompass()}
+  else{syncTz();startTick();if(view==='qibla')autoStartCompass()}
 });
-window.addEventListener('pageshow',function(){startTick()});
+window.addEventListener('pageshow',function(){syncTz();startTick()});
 
 // ---------- in-app reminder
 function checkReminder(){
@@ -370,6 +379,13 @@ try{if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEv
 
 var gg=document.getElementById('h_gear');if(gg)gg.onclick=function(){show('set')};
 var qb=document.getElementById('h_qibla');if(qb)qb.onclick=function(){show('qibla')};
-renderAll();startTick();syncNative();
+// ---------- back gesture / hardware back: one level at a time, close only from home
+window.__back=function(){
+  try{if(window.__navBack&&window.__navBack())return true}catch(e){}
+  var t=$('toast');if(t&&t.style.display==='flex'){t.style.display='none';return true}
+  if(view!=='home'){show('home');return true}
+  return false;
+};
+syncTz();renderAll();startTick();syncNative();
 window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri,tzDate:tzDate,get today(){return today},get times(){return times}};
 })();
