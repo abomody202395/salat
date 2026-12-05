@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VER='1.2.2';
+var VER='1.2.3';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
@@ -331,8 +331,8 @@ function syncNative(){
       for(i=0;i<60;i++){
         var d=new Date(Date.UTC(td.y,td.m-1,td.d+i,12)),t=calc(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
         for(var j=0;j<SP.length;j++){k=SP[j];
-          if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k]]);
-          if(S.preOn&&S.pre>0){var pt=t[k].getTime()-S.pre*60000;if(pt>Date.now())out.push([pt,NAMES[k],'pre',+S.pre])}
+          if(S.sndOn&&S.snd[k])out.push([t[k].getTime(),NAMES[k],'',0,k]);
+          if(S.preOn&&S.pre>0){var pt=t[k].getTime()-S.pre*60000;if(pt>Date.now())out.push([pt,NAMES[k],'pre',+S.pre,k])}
         }
       }
       window.NativeBridge.schedule(JSON.stringify(out));
@@ -347,6 +347,27 @@ if(NATIVE){
   var rw=document.getElementById('s_remw');if(rw)rw.innerHTML='<b>تنبيه:</b> التنبيه داخل التطبيق يظهر والتطبيق مفتوح. والأذان يعمل كمنبّه على الهاتف حتى والتطبيق مغلق، بشرط تفعيل «تشغيل الصوت عند الموعد» والسماح بالعمل في الخلفية.';
   var bb=document.getElementById('s_batt');if(bb){bb.style.display='block';bb.onclick=function(){window.NativeBridge.openBatterySettings&&window.NativeBridge.openBatterySettings()}}
 }
+
+// ---------- theme: follows the phone until he taps the sun/moon, then remembers his choice
+var THEME_KEY='salat-theme';
+function storedTheme(){try{var t=localStorage.getItem(THEME_KEY);return (t==='dark'||t==='light')?t:''}catch(e){return ''}}
+function phoneDark(){try{return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)}catch(e){return false}}
+function themeNow(){var t=storedTheme();return t?t:(phoneDark()?'dark':'light')}
+var SUN='<svg class="th" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>';
+var MOON='<svg class="th" viewBox="0 0 24 24"><path d="M20.4 14.6A8.4 8.4 0 019.4 3.6 8.4 8.4 0 1020.4 14.6z"/></svg>';
+function applyTheme(){
+  var t=storedTheme(),root=document.documentElement;
+  if(t)root.setAttribute('data-theme',t);else root.removeAttribute('data-theme');
+  var dark=themeNow()==='dark';
+  var b=$('h_theme');if(b)b.innerHTML=dark?MOON:SUN;
+  var metas=document.querySelectorAll('meta[name="theme-color"]');
+  if(metas.length){for(var i=1;i<metas.length;i++)metas[i].parentNode.removeChild(metas[i]);
+    metas[0].removeAttribute('media');metas[0].setAttribute('content',dark?'#0A1211':'#0F6059')}
+}
+var tb=$('h_theme');if(tb)tb.onclick=function(){var next=themeNow()==='dark'?'light':'dark';try{localStorage.setItem(THEME_KEY,next)}catch(e){}applyTheme()};
+applyTheme();
+try{if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(!storedTheme())applyTheme()})}catch(e){}
+
 var gg=document.getElementById('h_gear');if(gg)gg.onclick=function(){show('set')};
 var qb=document.getElementById('h_qibla');if(qb)qb.onclick=function(){show('qibla')};
 renderAll();startTick();syncNative();
