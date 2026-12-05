@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var VER='1.0.0';
+var VER='1.1.0';
 var KAABA={lat:21.4225,lon:39.8262};
 var PR=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
 var NAMES={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
@@ -18,6 +18,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typ
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 
 function pad(n){return n<10?'0'+n:''+n}
+function tparts(x){var a=(''+x).split(' ');return '<span class="num">'+a[0]+'</span>'+(a[1]?'<em>'+a[1]+'</em>':'')}
 function tzDate(d,tz){var p=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d),r={};p.forEach(function(x){r[x.type]=+x.value});return {y:r.year,m:r.month,d:r.day}}
 function fmtTime(d,tz){
   var p=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit',hourCycle:'h23'}).formatToParts(d),h,mi;
@@ -130,15 +131,21 @@ function renderAll(){
 function renderHome(){
   var now=new Date(),nx=nextPrayer(now),tz=S.loc.tz;
   $('h_nm').textContent=NAMES[nx.k];
-  $('h_tm').textContent=fmtTime(nx.t,tz);
+  $('h_tm').innerHTML=tparts(fmtTime(nx.t,tz));
   $('h_lbl').textContent=nx.tomorrow?'الصلاة القادمة (غداً)':'الصلاة القادمة';
   $('h_cd').textContent=cd(nx.t-now);
   $('d_greg').innerHTML='<b>'+greg(today.y,today.m,today.d)+'</b>';
   $('d_hij').innerHTML='<b>'+hijri(today.y,today.m,today.d,S.hj)+'</b>';
   $('plist').innerHTML=PR.map(function(k){
     var cls='prow'+((!nx.tomorrow&&nx.k===k)?' next':(times[k]<=now?' past':''));
-    return '<div class="'+cls+'"><span>'+NAMES[k]+'</span><span class="t">'+fmtTime(times[k],tz)+'</span></div>';
+    return '<div class="'+cls+'"><span>'+NAMES[k]+'</span><span class="t">'+tparts(fmtTime(times[k],tz))+'</span></div>';
   }).join('');
+  var prevT=null;for(var i=PR.length-1;i>=0;i--){if(times[PR[i]]<=now){prevT=times[PR[i]];break}}
+  if(!prevT){var y=new Date(Date.UTC(today.y,today.m-1,today.d-1,12));try{prevT=calc(y.getUTCFullYear(),y.getUTCMonth()+1,y.getUTCDate()).isha}catch(e){}}
+  var bar=$('h_bar');
+  if(bar){var f=(prevT&&nx.t>prevT)?(now-prevT)/(nx.t-prevT):0;bar.style.width=(Math.max(2,Math.min(100,f*100))).toFixed(1)+'%'}
+  var qd=$('h_qdeg');
+  if(qd){try{qd.textContent=adhan.Qibla(new adhan.Coordinates(S.loc.lat,S.loc.lon)).toFixed(0)+'°'}catch(e){qd.textContent='—'}}
 }
 function renderMonth(){
   if(!S.loc)return;
@@ -295,6 +302,8 @@ if(NATIVE){
   var hn=document.getElementById('homenote');if(hn)hn.innerHTML='<b>تنبيه:</b> الأذان يعمل كمنبّه على الهاتف حتى والتطبيق مغلق، بشرط تفعيل «تشغيل الصوت عند الموعد» من الإعدادات وإعطاء الصلاحيات. بعض الهواتف توقف المنبهات لتوفير البطارية. لا تعتمد عليه وحده في أمر مهم.';
   var bb=document.getElementById('s_batt');if(bb){bb.style.display='block';bb.onclick=function(){window.NativeBridge.openBatterySettings&&window.NativeBridge.openBatterySettings()}}
 }
+var gg=document.getElementById('h_gear');if(gg)gg.onclick=function(){show('set')};
+var qb=document.getElementById('h_qbtn');if(qb)qb.onclick=function(){show('qibla')};
 renderAll();startTick();syncNative();
 window.__pq={calc:calc,S:S,fmtTime:fmtTime,hijri:hijri};
 })();
